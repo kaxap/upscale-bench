@@ -1,0 +1,15 @@
+{
+  "_comment": "Method configurations of the Steppe-Wan2.1 runner. kind: steppe (Wan VAE encode -> Steppe -> Wan VAE decode), roundtrip (Wan VAE encode -> decode at the input size -> lanczos to the target size; isolates what the VAE alone does), floor (encode -> decode the full-resolution ground truth; the best any Wan-latent method can score). Settings follow config.json of the HF repo (hff 0.9, guidance 1, base: 20 Euler steps, shift 4).",
+  "steppe-200M-1step":          {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 0.9, "guidance": 1.0},
+  "steppe-20M-1step":           {"kind": "steppe", "file": "steppe_wan_2_1_20M_1step.safetensors",  "hff": 0.9, "guidance": 1.0},
+  "steppe-200M-base":           {"kind": "steppe", "file": "steppe_wan_2_1_200M_base.safetensors",  "hff": 0.9, "guidance": 1.0, "steps": 20, "shift": 4.0},
+  "steppe-200M-1step_hff-off":  {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": null, "guidance": 1.0},
+  "steppe-200M-1step_hff0.3":   {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 0.3, "guidance": 1.0},
+  "steppe-200M-1step_hff0.6":   {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 0.6, "guidance": 1.0},
+  "steppe-200M-1step_hff1.0":   {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 1.0, "guidance": 1.0},
+  "steppe-200M-1step_g2":       {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 0.9, "guidance": 2.0},
+  "steppe-200M-1step_seed1":    {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 0.9, "guidance": 1.0, "seed": 1},
+  "steppe-200M-1step_win4":     {"kind": "steppe", "file": "steppe_wan_2_1_200M_1step.safetensors", "hff": 0.9, "guidance": 1.0, "temporal_window": 4, "temporal_context": 2},
+  "wanvae-roundtrip":           {"kind": "roundtrip"},
+  "wanvae-floor":               {"kind": "floor"}
+}

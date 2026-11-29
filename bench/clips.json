@@ -1,0 +1,79 @@
+{
+  "source": "video/yuka-fukuda-esmeralda-variation_480p.mp4",
+  "fps": 25,
+  "clips": {
+    "wide": {
+      "start": 350,
+      "description": "Wide stage shot, slow camera. Dancer small in frame; seated corps de ballet with tiny faces at the frame edges; carved backdrop texture.",
+      "roi": [
+        240,
+        160,
+        200,
+        150
+      ]
+    },
+    "spin": {
+      "start": 1150,
+      "description": "Medium shot of a pirouette: strong motion blur on the tutu and arms, male dancer and seated dancers behind.",
+      "roi": [
+        270,
+        120,
+        200,
+        150
+      ]
+    },
+    "pan": {
+      "start": 2250,
+      "description": "Highest-motion section of the video: travelling steps with a camera pan, whole background moving.",
+      "roi": [
+        250,
+        130,
+        200,
+        150
+      ]
+    },
+    "closeup": {
+      "start": 2525,
+      "description": "Tightest framing in the video: dancer large, arms extended with tambourine; face, bodice embroidery and tulle are the most detailed content available.",
+      "roi": [
+        290,
+        90,
+        200,
+        150
+      ]
+    }
+  },
+  "experiments": {
+    "sr2x_native": {
+      "title": "2x spatial on the real 480p video (640x480 -> 1280x960)",
+      "kind": "spatial",
+      "frames": 49,
+      "input_scale": 1.0,
+      "reference": false
+    },
+    "sr2x_ref": {
+      "title": "2x spatial, full-reference: 320x240 (downscaled) -> 640x480, scored against the original 480p frames",
+      "kind": "spatial",
+      "frames": 49,
+      "input_scale": 0.5,
+      "reference": true
+    },
+    "vfi2x_ref": {
+      "title": "2x temporal (frame interpolation), full-reference: every 2nd frame (12.5 fps) -> 25 fps, scored against the dropped frames",
+      "kind": "temporal",
+      "frames": 97,
+      "input_stride": 2,
+      "reference": true
+    },
+    "st2x_native": {
+      "title": "2x resolution + 2x frame rate in one pass on the real video (640x480 @ 25 fps -> 1280x960 @ 50 fps), demo",
+      "kind": "spatiotemporal",
+      "frames": 49,
+      "input_scale": 1.0,
+      "reference": false,
+      "clips": [
+        "closeup"
+      ]
+    }
+  }
+}
