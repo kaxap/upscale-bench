@@ -2,7 +2,7 @@
 Visual material for a model's report card, written to models/<group>/results/figures/:
     crops_<experiment>_<clip>.jpg     same region, same frame, every method (pixel-exact, nearest-neighbour zoom)
     frame_sr2x_native_<clip>.jpg      full 1280x960 frame, Lanczos vs the default model
-    xt_sr2x_native_<clip>.png         x-t slices (one pixel row over time): flicker shows up as broken streaks
+    faces_<experiment>.jpg            the soloist's face in every clip, every method (zoomed)
     compare_sr2x_native.mp4           side-by-side Lanczos | model on all clips (1:1 pixels of the 1280x960 output)
     demo_st2x_<clip>.mp4 / compare_st2x_<clip>.mp4   2x space + 2x time demo at 50 fps
     chart_*.png                       metric charts (reference palette of the dataviz method, validated)
@@ -80,7 +80,8 @@ def crop(frame: np.ndarray, box: tuple[int, int, int, int], display: tuple[int, 
 
 def labelled_grid(tiles: list[tuple[str, Image.Image]], columns: int, title: str, subtitle: str) -> Image.Image:
     tile_w, tile_h = tiles[0][1].size
-    pad, label_h, head_h = 8, 30, 64
+    pad, label_h = 8, 30
+    head_h = 46 + 20 * (subtitle.count("\n") + 1)
     rows = -(-len(tiles) // columns)
     canvas = Image.new("RGB", (pad + columns * (tile_w + pad), head_h + rows * (label_h + tile_h + pad)), SURFACE)
     draw = ImageDraw.Draw(canvas)
@@ -119,7 +120,7 @@ def crops_figure(group: str, experiment: str, clip: str, methods: list[str], fra
         tiles.append((name(method), crop(frames[frame_index], box, display)))
     zoom = f"{display_zoom}x nearest-neighbour zoom of the {meta['target_size'][0]}x{meta['target_size'][1]} output" if display_zoom > 1 else f"1:1 pixels of the {meta['target_size'][0]}x{meta['target_size'][1]} output"
     title = f"{experiment} · {clip} · frame {frame_index}"
-    subtitle = f"{spec['experiments'][experiment]['title']}. Crop {w}x{h} px of the 640x480 frame at ({x},{y}); {zoom}."
+    subtitle = f"{spec['experiments'][experiment]['title']}.\nCrop {w}x{h} px of the 640x480 frame at ({x},{y}); {zoom}."
     labelled_grid(tiles, 3 if display[0] >= 380 else 4, title, subtitle).save(out, quality=92)
 
 
@@ -157,25 +158,6 @@ def full_frame(group: str, clip: str, default: str, out: Path) -> None:
         return
     tiles = [(name("lanczos"), Image.fromarray(np.ascontiguousarray(left[24]))), (name(default), Image.fromarray(np.ascontiguousarray(right[24])))]
     labelled_grid(tiles, 2, f"sr2x_native · {clip} · frame 24 (full 1280x960)", "Left: classical Lanczos 2x. Right: Steppe. Open at 100% to compare.").save(out, quality=88)
-
-
-def xt_slices(group: str, clip: str, methods: list[str], out: Path) -> None:
-    spec = load_spec()
-    x, y, w, h = spec["clips"][clip]["roi"]
-    row = 2 * (y + h // 2)
-    tiles = []
-    for method in methods:
-        frames = load(group, "sr2x_native", clip, method)
-        if frames is None:
-            continue
-        if method == "input":
-            strip = np.asarray(frames[:, row // 2, x:x + w])
-            strip = np.repeat(np.repeat(strip, 2, axis=1), 6, axis=0)
-        else:
-            strip = np.repeat(np.asarray(frames[:, row, 2 * x:2 * x + 2 * w]), 6, axis=0)
-        tiles.append((name(method), Image.fromarray(np.ascontiguousarray(strip))))
-    labelled_grid(tiles, 2, f"x-t slices · sr2x_native · {clip}",
-                  f"One pixel row (y={row} of 960) through the dancer, stacked over 49 frames (time runs down, 6 px per frame). Clean streaks = stable; broken, noisy streaks = flicker.").save(out)
 
 
 def encode_video(frames: list[np.ndarray], fps: float, out: Path, crf: int = 17) -> None:
@@ -373,7 +355,6 @@ def main() -> None:
         crops_figure(group, "sr2x_ref", clip, sweep, 24, out_dir / f"crops_sr2x_ref_sweep_{clip}.jpg")
         crops_figure(group, "vfi2x_ref", clip, temporal, 49, out_dir / f"crops_vfi2x_ref_{clip}.jpg")
         full_frame(group, clip, default, out_dir / f"frame_sr2x_native_{clip}.jpg")
-        xt_slices(group, clip, ["input", "lanczos", "wanvae-roundtrip", default], out_dir / f"xt_sr2x_native_{clip}.png")
     faces_figure(group, "sr2x_native", ["input", "lanczos", "wanvae-roundtrip", "steppe-20M-1step", default, "steppe-200M-base"], 24,
                  out_dir / "faces_sr2x_native.jpg")
     faces_figure(group, "sr2x_ref", ["reference", "lanczos", "wanvae-floor", "wanvae-roundtrip", "steppe-20M-1step", default,

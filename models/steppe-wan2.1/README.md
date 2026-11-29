@@ -81,6 +81,14 @@ All three take 2x space, 2x time or both. For time, T latent frames become 1 + 2
 ## 3. Native 2x: 640x480 → 1280x960
 
 <!-- table experiment=sr2x_native methods=bicubic,lanczos,wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step metrics=bp_psnr_y,bp_ssim_y,bp_delta_e00,hff,warp_error,niqe,musiq,clipiqa rows=+input -->
+| method | back-proj. PSNR-Y dB ↑ | back-proj. SSIM-Y ↑ | back-proj. ΔE00 ↓ | hff | warp error ↓ | NIQE ↓ | MUSIQ ↑ | CLIP-IQA ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bicubic | 55.49 | 0.9993 | 0.12 | 0.022 | **0.71** | 7.77 | 31.7 | 0.207 |
+| Lanczos | **57.29** | **0.9994** | **0.11** | 0.024 | 0.73 | 7.76 | 32.7 | **0.208** |
+| Wan VAE round-trip + Lanczos | 44.14 | 0.9906 | 0.78 | 0.034 | 1.04 | 7.81 | 32.6 | 0.195 |
+| Steppe 20M 1-step (lite) | 40.06 | 0.9816 | 1.05 | 0.190 | 1.53 | 7.19 | 35.0 | 0.195 |
+| Steppe 200M 1-step (default) | 40.88 | 0.9851 | 0.94 | 0.186 | 1.38 | **7.18** | **37.9** | 0.191 |
+| *Input frames (640x480)* | – | – | – | 0.165 | 0.70 | – | – | – |
 <!-- /table -->
 
 <!-- native-notes -->
@@ -88,6 +96,16 @@ All three take 2x space, 2x time or both. For time, T latent frames become 1 + 2
 ## 4. Fidelity: 320x240 → 640x480 against the original frames
 
 <!-- table experiment=sr2x_ref methods=bicubic,lanczos,wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step,steppe-200M-base,wanvae-floor metrics=psnr_y,ssim_y,lpips,dists,delta_e00,hff,warp_error,musiq rows=+reference -->
+| method | PSNR-Y dB ↑ | SSIM-Y ↑ | LPIPS ↓ | DISTS ↓ | ΔE00 ↓ | hff | warp error ↓ | MUSIQ ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Bicubic | 43.52 | 0.9908 | 0.0397 | 0.0543 | 0.44 | 0.032 | **0.69** | 38.8 |
+| Lanczos | **44.25** | **0.9918** | **0.0383** | **0.0488** | **0.44** | 0.035 | 0.71 | **40.6** |
+| Wan VAE round-trip + Lanczos | – | – | – | – | – | – | – | – |
+| Steppe 20M 1-step (lite) | – | – | – | – | – | – | – | – |
+| Steppe 200M 1-step (default) | – | – | – | – | – | – | – | – |
+| Steppe 200M base, 20 steps | – | – | – | – | – | – | – | – |
+| Wan VAE floor (GT enc→dec) | – | – | – | – | – | – | – | – |
+| *Ground truth (original frames)* | – | – | – | – | – | – | 0.70 | – |
 <!-- /table -->
 
 <!-- ref-notes -->
@@ -95,6 +113,15 @@ All three take 2x space, 2x time or both. For time, T latent frames become 1 + 2
 ## 5. Sharpness control: hff, guidance, seed
 
 <!-- table experiment=sr2x_ref methods=steppe-200M-1step_hff-off,steppe-200M-1step_hff0.3,steppe-200M-1step_hff0.6,steppe-200M-1step,steppe-200M-1step_hff1.0,steppe-200M-1step_g2 metrics=psnr_y,lpips,dists,delta_e00,hff,warp_error,musiq rows=+reference -->
+| method | PSNR-Y dB ↑ | LPIPS ↓ | DISTS ↓ | ΔE00 ↓ | hff | warp error ↓ | MUSIQ ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 200M 1-step, hff off | – | – | – | – | – | – | – |
+| 200M 1-step, hff 0.3 | – | – | – | – | – | – | – |
+| 200M 1-step, hff 0.6 | – | – | – | – | – | – | – |
+| Steppe 200M 1-step (default) | – | – | – | – | – | – | – |
+| 200M 1-step, hff 1.0 | – | – | – | – | – | – | – |
+| 200M 1-step, guidance 2 | – | – | – | – | – | – | – |
+| *Ground truth (original frames)* | – | – | – | – | – | 0.70 | – |
 <!-- /table -->
 
 <!-- sweep-notes -->
@@ -102,6 +129,15 @@ All three take 2x space, 2x time or both. For time, T latent frames become 1 + 2
 ## 6. Frame interpolation: 12.5 fps → 25 fps
 
 <!-- table experiment=vfi2x_ref methods=repeat,blend,minterpolate,steppe-20M-1step,steppe-200M-1step,wanvae-floor metrics=psnr_y_interp,ssim_y_interp,lpips_interp,dists,psnr_y,warp_error rows=+reference -->
+| method | PSNR-Y dB ↑ (new frames) | SSIM-Y ↑ (new frames) | LPIPS ↓ (new frames) | DISTS ↓ | PSNR-Y dB ↑ | warp error ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| Frame repeat | – | – | – | – | – | – |
+| Linear blend | – | – | – | – | – | – |
+| ffmpeg minterpolate (MCI) | – | – | – | – | – | – |
+| Steppe 20M 1-step (lite) | – | – | – | – | – | – |
+| Steppe 200M 1-step (default) | – | – | – | – | – | – |
+| Wan VAE floor (GT enc→dec) | – | – | – | – | – | – |
+| *Ground truth (original frames)* | – | – | – | – | – | – |
 <!-- /table -->
 
 <!-- vfi-notes -->
