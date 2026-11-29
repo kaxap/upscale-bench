@@ -199,11 +199,15 @@ def evaluate_all(groups: list[str] | None, experiments: list[str] | None) -> Non
         sidecar = path.with_suffix(".json")
         if sidecar.exists():
             run = json.loads(sidecar.read_text())
-            for key in ("seconds_total", "seconds_per_output_frame", "encode_seconds", "upscale_seconds",
-                        "decode_seconds", "decode_peak_rss_gb", "upscale_peak_rss_gb", "encode_peak_rss_gb"):
+            # runs that shared the CPU with another job keep their quality metrics but contribute no timings
+            timing_keys = () if run.get("timing_contended") else (
+                "seconds_total", "seconds_per_output_frame", "encode_seconds", "upscale_seconds",
+                "decode_seconds", "decode_peak_rss_gb", "upscale_peak_rss_gb", "encode_peak_rss_gb")
+            result["timing_contended"] = bool(run.get("timing_contended"))
+            for key in timing_keys:
                 if key in run:
                     result[key] = run[key]
-            if "seconds_per_output_frame" not in result and "seconds_total" in run:
+            if timing_keys and "seconds_per_output_frame" not in result and "seconds_total" in run:
                 result["seconds_per_output_frame"] = run["seconds_total"] / output.shape[0]
         result["_stamp"] = stamp
         cache.parent.mkdir(parents=True, exist_ok=True)
