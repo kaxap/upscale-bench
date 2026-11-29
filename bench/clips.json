@@ -5,22 +5,26 @@
     "wide": {
       "start": 350,
       "description": "Widest framing: the full stage, soloist small in the centre (face ~10 px tall at 480p), seated corps de ballet at both edges, carved backdrop.",
-      "roi": [243, 180, 200, 150]
+      "roi": [243, 180, 200, 150],
+      "face": [351, 219]
     },
     "spin": {
       "start": 1150,
       "description": "Pirouette, medium-wide: strong motion blur on the tutu and arms; seated dancers and a male dancer behind.",
-      "roi": [222, 125, 200, 150]
+      "roi": [222, 125, 200, 150],
+      "face": [322, 162]
     },
     "pan": {
       "start": 2250,
       "description": "Highest-motion part of the video: travelling steps with the camera panning, whole background moving.",
-      "roi": [150, 150, 200, 150]
+      "roi": [150, 150, 200, 150],
+      "face": [241, 190]
     },
     "closeup": {
       "start": 2525,
       "description": "Frontal view, slow movement: the clearest look at the soloist's face (~15 px tall at 480p), bodice embroidery and tambourine.",
-      "roi": [202, 110, 200, 150]
+      "roi": [202, 110, 200, 150],
+      "face": [300, 165]
     }
   },
   "experiments": {

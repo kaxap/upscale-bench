@@ -123,6 +123,34 @@ def crops_figure(group: str, experiment: str, clip: str, methods: list[str], fra
     labelled_grid(tiles, 3 if display[0] >= 380 else 4, title, subtitle).save(out, quality=92)
 
 
+def faces_figure(group: str, experiment: str, methods: list[str], frame_index: int, out: Path) -> None:
+    """Rows = methods, columns = clips: a 64x48 px (640x480 coordinates) box around the soloist's face, zoomed."""
+    spec = load_spec()
+    clips = [c for c in spec["experiments"][experiment].get("clips", list(spec["clips"])) if "face" in spec["clips"][c]]
+    meta = json.loads((INPUTS / experiment / clips[0] / "meta.json").read_text())
+    tile = (288, 216)
+    pad, label_w, head_h, top_h = 8, 250, 64, 26
+    rows = [m for m in methods if load(group, experiment, clips[0], m) is not None]
+    canvas = Image.new("RGB", (label_w + len(clips) * (tile[0] + pad), head_h + top_h + len(rows) * (tile[1] + pad)), SURFACE)
+    draw = ImageDraw.Draw(canvas)
+    draw.text((pad, 8), f"Faces · {experiment} · frame {frame_index}", fill=TEXT, font=font(20, bold=True))
+    draw.text((pad, 36), f"64x48 px box of the 640x480 frame around the soloist's face (~15-20 px tall in the source), nearest-neighbour zoom of the {meta['target_size'][0]}x{meta['target_size'][1]} output.", fill=TEXT_2, font=font(14))
+    for col, clip in enumerate(clips):
+        draw.text((label_w + col * (tile[0] + pad), head_h), clip, fill=TEXT, font=font(15, bold=True))
+    for row, method in enumerate(rows):
+        y0 = head_h + top_h + row * (tile[1] + pad)
+        draw.text((pad, y0 + tile[1] // 2 - 10), name(method), fill=TEXT, font=font(14))
+        for col, clip in enumerate(clips):
+            frames = load(group, experiment, clip, method)
+            if frames is None:
+                continue
+            cx, cy = spec["clips"][clip]["face"]
+            scale = frames.shape[2] / 640
+            box = (int((cx - 32) * scale), int((cy - 24) * scale), int(64 * scale), int(48 * scale))
+            canvas.paste(crop(frames[frame_index], box, tile), (label_w + col * (tile[0] + pad), y0))
+    canvas.save(out, quality=92)
+
+
 def full_frame(group: str, clip: str, default: str, out: Path) -> None:
     left, right = load(group, "sr2x_native", clip, "lanczos"), load(group, "sr2x_native", clip, default)
     if left is None or right is None:
@@ -346,6 +374,11 @@ def main() -> None:
         crops_figure(group, "vfi2x_ref", clip, temporal, 49, out_dir / f"crops_vfi2x_ref_{clip}.jpg")
         full_frame(group, clip, default, out_dir / f"frame_sr2x_native_{clip}.jpg")
         xt_slices(group, clip, ["input", "lanczos", "wanvae-roundtrip", default], out_dir / f"xt_sr2x_native_{clip}.png")
+    faces_figure(group, "sr2x_native", ["input", "lanczos", "wanvae-roundtrip", "steppe-20M-1step", default, "steppe-200M-base"], 24,
+                 out_dir / "faces_sr2x_native.jpg")
+    faces_figure(group, "sr2x_ref", ["reference", "lanczos", "wanvae-floor", "wanvae-roundtrip", "steppe-20M-1step", default,
+                                     "steppe-200M-base", "steppe-200M-1step_hff0.3", "steppe-200M-1step_hff-off"], 24,
+                 out_dir / "faces_sr2x_ref.jpg")
     for clip in spec["experiments"]["st2x_native"].get("clips", []):
         crops_figure(group, "st2x_native", clip, ["lanczos+blend", "lanczos+minterpolate", default], 49, out_dir / f"crops_st2x_native_{clip}.jpg")
     chart_tradeoff(group, out_dir / "chart_ref_tradeoff.png")
