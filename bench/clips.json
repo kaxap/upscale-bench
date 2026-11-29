@@ -4,43 +4,23 @@
   "clips": {
     "wide": {
       "start": 350,
-      "description": "Wide stage shot, slow camera. Dancer small in frame; seated corps de ballet with tiny faces at the frame edges; carved backdrop texture.",
-      "roi": [
-        240,
-        160,
-        200,
-        150
-      ]
+      "description": "Widest framing: the full stage, soloist small in the centre (face ~10 px tall at 480p), seated corps de ballet at both edges, carved backdrop.",
+      "roi": [243, 180, 200, 150]
     },
     "spin": {
       "start": 1150,
-      "description": "Medium shot of a pirouette: strong motion blur on the tutu and arms, male dancer and seated dancers behind.",
-      "roi": [
-        270,
-        120,
-        200,
-        150
-      ]
+      "description": "Pirouette, medium-wide: strong motion blur on the tutu and arms; seated dancers and a male dancer behind.",
+      "roi": [222, 125, 200, 150]
     },
     "pan": {
       "start": 2250,
-      "description": "Highest-motion section of the video: travelling steps with a camera pan, whole background moving.",
-      "roi": [
-        250,
-        130,
-        200,
-        150
-      ]
+      "description": "Highest-motion part of the video: travelling steps with the camera panning, whole background moving.",
+      "roi": [150, 150, 200, 150]
     },
     "closeup": {
       "start": 2525,
-      "description": "Tightest framing in the video: dancer large, arms extended with tambourine; face, bodice embroidery and tulle are the most detailed content available.",
-      "roi": [
-        290,
-        90,
-        200,
-        150
-      ]
+      "description": "Frontal view, slow movement: the clearest look at the soloist's face (~15 px tall at 480p), bodice embroidery and tambourine.",
+      "roi": [202, 110, 200, 150]
     }
   },
   "experiments": {
@@ -71,9 +51,7 @@
       "frames": 49,
       "input_scale": 1.0,
       "reference": false,
-      "clips": [
-        "closeup"
-      ]
+      "clips": ["closeup"]
     }
   }
 }

@@ -6,7 +6,7 @@ work/metrics/<group>/<experiment>/<clip>/<method>.json (cached by file size + mt
 Full-reference experiments (reference.npy exists):
     psnr_y, ssim_y            BT.601 luma, every frame (temporal experiments: also *_interp on the generated frames)
     lpips                     AlexNet LPIPS v0.1, every frame (lower is better)
-    dists                     DISTS, every 2nd frame (lower is better)
+    dists                     DISTS, every 4th frame (temporal experiments: every 4th generated frame)
     delta_e00                 mean CIEDE2000 colour error, every 4th frame
 No-reference experiments (only the input exists):
     bp_psnr_y, bp_ssim_y      back-projection consistency: output downscaled (PIL bicubic, antialiased) to the input
@@ -41,7 +41,7 @@ from skimage.metrics import structural_similarity  # noqa: E402
 from common import INPUTS, OUTPUTS, ROOT, WORK, hff_of, load_spec, resize_frames, rgb_to_y  # noqa: E402
 
 METRICS_DIR = WORK / "metrics"
-LOWER_IS_BETTER = {"lpips", "dists", "delta_e00", "bp_delta_e00", "warp_error", "niqe", "lpips_interp", "dists_interp"}
+LOWER_IS_BETTER = {"lpips", "dists", "delta_e00", "bp_delta_e00", "warp_error", "niqe", "lpips_interp"}
 _iqa: dict[str, object] = {}
 
 
@@ -138,7 +138,9 @@ def score(output: np.ndarray, experiment: str, clip: str, kind: str, with_nr: bo
         ssims = [ssim(y_out[i], y_ref[i]) for i in range(len(output))]
         with torch.no_grad():
             lpips = [float(iqa("lpips")(to_tensor(output[i]), to_tensor(reference[i]))) for i in range(len(output))]
-            dists = {i: float(iqa("dists")(to_tensor(output[i]), to_tensor(reference[i]))) for i in range(0, len(output), 2)}
+            # every 4th frame; for frame interpolation every 4th *generated* (odd) frame
+            dists_frames = range(1, len(output), 4) if kind == "temporal" else range(0, len(output), 4)
+            dists = {i: float(iqa("dists")(to_tensor(output[i]), to_tensor(reference[i]))) for i in dists_frames}
         result.update(
             psnr_y=float(np.mean(psnrs)), ssim_y=float(np.mean(ssims)), lpips=float(np.mean(lpips)),
             dists=float(np.mean(list(dists.values()))),
@@ -150,7 +152,6 @@ def score(output: np.ndarray, experiment: str, clip: str, kind: str, with_nr: bo
                 psnr_y_interp=float(np.mean([psnrs[i] for i in generated])),
                 ssim_y_interp=float(np.mean([ssims[i] for i in generated])),
                 lpips_interp=float(np.mean([lpips[i] for i in generated])),
-                dists_interp=float(np.mean([v for i, v in dists.items() if i % 2 == 1])) if any(i % 2 for i in dists) else None,
             )
         pairs = motion(reference, (experiment, clip))
         result["warp_error"] = warp_error(output, pairs)
