@@ -1,0 +1,30 @@
+[project]
+name = "bench-kandinsky6-vsr"
+version = "0.1.0"
+description = "upscale-bench runner for Kandinsky 6.0 VSR 2.0 (kandinskylab): 2-step distilled tiled video super-resolution DiT, via diffusers"
+requires-python = ">=3.11,<3.14"
+dependencies = [
+    "torch==2.9.1",
+    "diffusers==0.43.0",
+    "transformers>=4.46",
+    "accelerate>=1.0",
+    "safetensors>=0.4",
+    "huggingface_hub[hf_xet]>=0.30",
+    "numpy>=2.0",
+    "pillow>=10.0",
+    "psutil>=5.9",
+    # torch.compile for the flex-attention transformer; Windows needs the community Triton build
+    "triton-windows>=3.5,<3.6; sys_platform == 'win32'",
+]
+
+[tool.uv]
+package = false
+
+# Linux / Windows: the CUDA 12.8 build of torch (it also runs on the CPU); macOS: the PyPI build
+[tool.uv.sources]
+torch = [{ index = "pytorch-cu128", marker = "sys_platform != 'darwin'" }]
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
+explicit = true

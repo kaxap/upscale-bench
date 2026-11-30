@@ -1,0 +1,5 @@
+group,method,clips,bp_delta_e00,bp_psnr_y,bp_ssim_y,clipiqa,decode_peak_rss_gb,decode_peak_vram_gb,decode_seconds,encode_peak_rss_gb,encode_peak_vram_gb,encode_seconds,frames,height,hff,input_hff,input_warp_error,musiq,niqe,seconds_per_output_frame,seconds_total,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.11943,55.489,0.99928,0.20657,,,,,,,49,960,0.022214,0.16459,0.6978,31.734,7.7731,0.010346,0.50695,,,,0.70903,1280
+baselines,lanczos,closeup|pan|spin|wide,0.1133,57.29,0.99942,0.20756,,,,,,,49,960,0.02443,0.16459,0.6978,32.658,7.7633,0.012885,0.63134,,,,0.72577,1280
+ltxv-spatial-upscaler,ltxv-upscaler,closeup|pan|spin|wide,1.2365,37.62,0.97318,0.24445,1.7283,8.941,6.2595,1.613,8.4295,2.6182,49,960,0.061945,0.16459,0.6978,29.441,8.4789,0.18388,9.0102,1.63,2.9145,0.1325,1.0111,1280
+ltxv-spatial-upscaler,ltxv-vae-roundtrip,closeup|pan|spin|wide,1.0417,39.321,0.98205,0.21288,1.6755,8.298,2.3218,1.6755,8.432,2.599,49,960,0.021645,0.16459,0.6978,31.3,8.5967,0.11883,5.8222,,,,0.83396,1280

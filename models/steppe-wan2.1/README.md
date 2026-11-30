@@ -8,7 +8,7 @@
 | model | [TensorForger/Steppe-Wan2.1](https://huggingface.co/TensorForger/Steppe-Wan2.1) @ `8dab912` · code [ComfyUI-Steppe](https://github.com/TensorForger/ComfyUI-Steppe) `steppe` 1.1.0 @ `df0ab4b` · MIT |
 | VAE (required, not in the repo) | Wan 2.1 VAE from [`Wan-AI/Wan2.1-T2V-1.3B-Diffusers`](https://huggingface.co/Wan-AI/Wan2.1-T2V-1.3B-Diffusers) @ `0fad780` (Apache-2.0), diffusers `AutoencoderKLWan` |
 | video | [`video/yuka-fukuda-esmeralda-variation_480p.mp4`](../../video/README.md): 640x480, 25 fps, 115 s, 170 kb/s H.264 |
-| hardware | **CPU only**: 4 vCPU Intel Xeon @ 2.1 GHz (Sapphire Rapids or newer: AVX-512, AMX-BF16), 15 GB RAM, no GPU |
+| hardware | **CPU only**: 4 vCPU Intel Xeon @ 2.1 GHz (Sapphire Rapids or newer: AVX-512, AMX-BF16), 15 GB RAM, no GPU. Re-run on an NVIDIA RTX 4090 Laptop GPU in [§9](#9-on-an-nvidia-gpu) |
 | date | 2026-11-29 – 2026-11-30 |
 
 ## Verdict
@@ -17,6 +17,8 @@
 texture, and the no-reference quality models like the result. But it does not stay faithful to the input, it
 flickers at about twice the source's level, and **it turns the dancer's 10–20 px faces into masks** at every setting
 tried. On a 4-core CPU it also costs about 14 s per 1280x960 frame, three quarters of which is the Wan VAE decode.
+A laptop RTX 4090 brings that to 0.9 s per frame with the same output ([§9](#9-on-an-nvidia-gpu)): the GPU fixes
+the cost, not the faces.
 
 | question | answer on this video |
 |---|---|
@@ -27,7 +29,7 @@ tried. On a 4-core CPU it also costs about 14 s per 1280x960 frame, three quarte
 | Temporal stability | Warp error 1.38 vs 0.70 for the input (≈2x): the generated texture crawls |
 | Frame interpolation (12.5 → 25 fps) | **On par with ffmpeg `minterpolate`** on the new frames (36.98 vs 37.14 dB, LPIPS 0.026 vs 0.027), but it re-renders the kept frames too and costs ~40x more |
 | Do the knobs help? | Barely. hff 0 → 1 moves the output's sharpness only 0.245 → 0.272; 20-step base ≈ 1-step; 20M ≈ 200M visually |
-| Cost (4 vCPU, no GPU) | 14.0 s per 1280x960 frame (200M), 11.7 s (20M); ~11 h for the full 115 s video |
+| Cost | 4-core CPU: 14.0 s per 1280x960 frame (200M), 11.7 s (20M); ~11 h for the full 115 s video. RTX 4090 Laptop GPU: 0.88 s and 0.84 s; ~42 min for the full video (§9) |
 
 What was **not** tested: Steppe's intended use, upscaling latents *inside* a Wan / Qwen-Image generation graph,
 where there is no encode step, no source to stay faithful to, and the faces are generated rather than real. The
@@ -388,8 +390,7 @@ VAE precision: bfloat16 (used everywhere) vs float32 Wan VAE, `sr2x_ref` / `clos
   only 16 % faster end to end (11.7 vs 14.0 s per frame) even though its upscale step is 8x faster.
 * **The base model's 20 steps** take 635 s per clip at 640x480 against 37 s for the 1-step model (17x) for the
   same quality (§4), so use the 1-step model.
-* **Full video:** 2875 frames × 14 s ≈ 11 h at 1280x960 on this CPU. A GPU would be far faster; that was not
-  measured here.
+* **Full video:** 2875 frames × 14 s ≈ 11 h at 1280x960 on this CPU; ≈ 42 min on a laptop RTX 4090 (§9).
 * **Memory:** peak 6.3 GB during the tiled 1280x960 decode and 5 GB at 640x480. The untiled 1280x960 decode did not
   fit in 15 GB.
 * **bf16 VAE is free speed.** On `closeup` the float32 VAE gives the same result (37.15 vs 37.12 dB, LPIPS
@@ -401,6 +402,187 @@ VAE precision: bfloat16 (used everywhere) vs float32 Wan VAE, `sr2x_ref` / `clos
   therefore average the other three clips. Their quality results are unaffected.
 * **Reproducibility:** model weights, VAE and code are pinned to commits (header table); seed 0; every output's
   settings, latent shapes, timings and peak RAM are in [`results/`](results/) and the per-output JSON sidecars.
+
+## 9. On an NVIDIA GPU
+
+Every run in this report (all of [`run_all.py`](run_all.py), 70 outputs) was repeated on a laptop GPU and scored with
+the same harness. The GPU results are in [`results/cuda/`](results/cuda/); every other section of this report
+shows the CPU run.
+
+| | |
+|---|---|
+| hardware | NVIDIA GeForce RTX 4090 Laptop GPU (16 GB, 175 W) in a laptop with an Intel Core i9-13980HX and 64 GB RAM, Windows 11, driver 566.07 (WDDM) |
+| software | torch 2.9.1+cu128 (`uv sync --no-group cpu --group cu128`), Python 3.12.3; same diffusers, steppe, weights, settings and seeds as the CPU run. VAE and Steppe in bfloat16 |
+| what differs from the CPU run | CUDA kernels instead of oneDNN; 1280x960 decodes in 3x3 tiles instead of 2x2 (VRAM, see below); one untimed warm-up pass per model and input shape |
+| date | 2026-11-30 |
+
+**Same pictures, 14–36x faster.** Every quality result of §3–§8 holds on the GPU to within the noise of the
+metrics, and the faces are the same masks. The verdict does not change. The cost does: the default 200M model takes
+**0.88 s per 1280x960 frame instead of 14.0 s**, all of `run_all.py` takes 19 min instead of ~6 h, and the full
+115 s video would take about 42 min instead of 11 h. The speed-ups compare this GPU with the 4-core cloud CPU of the
+main run; the laptop's own 24-core CPU was not measured.
+
+### Speed
+
+Native 2x (640x480 → 1280x960, 49 frames per clip, mean per clip), GPU:
+
+<!-- table experiment=sr2x_native methods=wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame,encode_peak_vram_gb,upscale_peak_vram_gb,decode_peak_vram_gb runs=cuda -->
+| method | encode s | upscale s | decode s | GPU s / frame | encode peak VRAM GB | upscale peak VRAM GB | decode peak VRAM GB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Wan VAE round-trip + Lanczos | 4.1 | – | 6.7 | 0.23 | 8.2 | – | 9.0 |
+| Steppe 20M 1-step (lite) | 4.1 | 0.4 | 36.4 | 0.84 | 8.2 | 0.8 | 6.7 |
+| Steppe 200M 1-step (default) | 4.1 | 2.4 | 36.5 | 0.88 | 8.2 | 2.0 | 7.1 |
+<!-- /table -->
+
+CPU and GPU, seconds per output frame:
+
+<!-- table experiment=sr2x_native methods=wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame runs=cpu,cuda -->
+| method | encode s | upscale s | decode s | s / frame |
+|---|---:|---:|---:|---:|
+| Wan VAE round-trip + Lanczos · CPU | 59.8 | – | 105.5 | 3.39 |
+| Wan VAE round-trip + Lanczos · GPU | 4.1 | – | 6.7 | 0.23 |
+| Steppe 20M 1-step (lite) · CPU | 59.8 | 15.0 | 497.7 | 11.68 |
+| Steppe 20M 1-step (lite) · GPU | 4.1 | 0.4 | 36.4 | 0.84 |
+| Steppe 200M 1-step (default) · CPU | 59.8 | 122.5 | 502.4 | 13.97 |
+| Steppe 200M 1-step (default) · GPU | 4.1 | 2.4 | 36.5 | 0.88 |
+<!-- /table -->
+
+<!-- table experiment=sr2x_ref methods=wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step,steppe-200M-base metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame runs=cpu,cuda -->
+| method | encode s | upscale s | decode s | s / frame |
+|---|---:|---:|---:|---:|
+| Wan VAE round-trip + Lanczos · CPU | 14.1 | – | 23.0 | 0.76 |
+| Wan VAE round-trip + Lanczos · GPU | 1.6 | – | 2.5 | 0.09 |
+| Steppe 20M 1-step (lite) · CPU | 13.4 | 4.6 | 112.2 | 2.66 |
+| Steppe 20M 1-step (lite) · GPU | 1.6 | 0.1 | 6.8 | 0.17 |
+| Steppe 200M 1-step (default) · CPU | 14.1 | 37.2 | 118.8 | 3.47 |
+| Steppe 200M 1-step (default) · GPU | 1.6 | 0.6 | 6.7 | 0.18 |
+| Steppe 200M base, 20 steps · CPU | 14.1 | 635.1 | 113.6 | 15.57 |
+| Steppe 200M base, 20 steps · GPU | 1.6 | 12.7 | 6.7 | 0.43 |
+<!-- /table -->
+
+<!-- table experiment=vfi2x_ref methods=steppe-20M-1step,steppe-200M-1step metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame runs=cpu,cuda -->
+| method | encode s | upscale s | decode s | s / frame |
+|---|---:|---:|---:|---:|
+| Steppe 20M 1-step (lite) · CPU | 65.0 | 9.0 | 209.2 | 2.92 |
+| Steppe 20M 1-step (lite) · GPU | 4.1 | 0.2 | 13.1 | 0.18 |
+| Steppe 200M 1-step (default) · CPU | 65.0 | 62.7 | 207.2 | 3.45 |
+| Steppe 200M 1-step (default) · GPU | 4.1 | 1.3 | 13.2 | 0.19 |
+<!-- /table -->
+
+![Where the time goes, CPU vs GPU](results/figures/chart_speed_cpu_cuda.png)
+
+* **The Wan VAE is an even larger share of the time on the GPU.** Steppe itself gets ~50x faster (2.4 s instead
+  of 122 s per 1280x960 clip; 12.7 s instead of 635 s for the 20-step base model), the VAE only ~14x (decode 36.5 s
+  instead of 502 s, encode 4.1 s instead of 60 s). The 1280x960 decode is now 85 % of the time (73 % on the CPU),
+  so the 20M model saves only 5 % end to end (0.84 vs 0.88 s per frame).
+* **The 20-step base model** costs 2.3x the 1-step model on the GPU (0.43 vs 0.18 s per frame at 640x480; 4.5x on
+  the CPU), still for the same quality.
+* **2x space + 2x time** (§7): 97 frames at 1280x960 / 50 fps in 81 s (0.83 s per frame) instead of 1185 s.
+* **Full video:** 2875 frames × 0.88 s ≈ 42 min at 1280x960. This is extrapolated from the clip timings; the full
+  video was not processed. Real time (25 fps) would need a 22x faster pipeline.
+* **VRAM:** peaks of 8.2 GB allocated for the 640x480 encode, 7.1 GB for the 3x3-tiled 1280x960 decode and 9.4 GB
+  for the untiled 640x480 decodes. Steppe itself needs about 2 GB (4.7 GB in the 2x space + time demo). With its
+  cache, PyTorch reserves up to ~12 GB in total, so plan on a 16 GB card.
+* **Timing hygiene:** an untimed warm-up pass per model and input shape, an emptied CUDA cache at the start of
+  every phase, and no other compute job on the GPU (it also drives the laptop's display). Two complete runs
+  produced bit-identical outputs, and the total times of the clips of one configuration are within 2 % of each
+  other. In the first run, before the cache was emptied between phases, the 200M frame-interpolation decode
+  spilled out of VRAM on three of four clips (42–45 s instead of 13 s, see below). Those timings were discarded
+  and the whole run was repeated.
+
+### Same results as on the CPU
+
+Native 2x:
+
+<!-- table experiment=sr2x_native methods=wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step metrics=bp_psnr_y,bp_ssim_y,bp_delta_e00,hff,warp_error,niqe,musiq,clipiqa runs=cpu,cuda -->
+| method | back-proj. PSNR-Y dB ↑ | back-proj. SSIM-Y ↑ | back-proj. ΔE00 ↓ | hff | warp error ↓ | NIQE ↓ | MUSIQ ↑ | CLIP-IQA ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Wan VAE round-trip + Lanczos · CPU | 44.14 | 0.9906 | 0.78 | 0.034 | 1.04 | 7.81 | 32.6 | 0.195 |
+| Wan VAE round-trip + Lanczos · GPU | 44.11 | 0.9906 | 0.79 | 0.036 | 1.05 | 7.79 | 32.6 | 0.193 |
+| Steppe 20M 1-step (lite) · CPU | 40.06 | 0.9816 | 1.05 | 0.190 | 1.53 | 7.19 | 35.0 | 0.195 |
+| Steppe 20M 1-step (lite) · GPU | 40.06 | 0.9816 | 1.05 | 0.191 | 1.53 | 7.17 | 35.2 | 0.196 |
+| Steppe 200M 1-step (default) · CPU | 40.88 | 0.9851 | 0.94 | 0.186 | 1.38 | 7.18 | 37.9 | 0.191 |
+| Steppe 200M 1-step (default) · GPU | 40.88 | 0.9851 | 0.94 | 0.187 | 1.37 | 7.18 | 38.0 | 0.192 |
+<!-- /table -->
+
+Against the original frames (320x240 → 640x480):
+
+<!-- table experiment=sr2x_ref methods=wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step,steppe-200M-base,wanvae-floor metrics=psnr_y,ssim_y,lpips,dists,delta_e00,hff,warp_error,musiq runs=cpu,cuda -->
+| method | PSNR-Y dB ↑ | SSIM-Y ↑ | LPIPS ↓ | DISTS ↓ | ΔE00 ↓ | hff | warp error ↓ | MUSIQ ↑ |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| Wan VAE round-trip + Lanczos · CPU | 39.05 | 0.9769 | 0.0521 | 0.0698 | 1.10 | 0.043 | 1.12 | 40.1 |
+| Wan VAE round-trip + Lanczos · GPU | 39.03 | 0.9768 | 0.0522 | 0.0716 | 1.12 | 0.046 | 1.17 | 40.1 |
+| Steppe 20M 1-step (lite) · CPU | 35.36 | 0.9567 | 0.0567 | 0.0869 | 1.53 | 0.269 | 1.70 | 45.5 |
+| Steppe 20M 1-step (lite) · GPU | 35.36 | 0.9567 | 0.0567 | 0.0874 | 1.53 | 0.279 | 1.71 | 45.5 |
+| Steppe 200M 1-step (default) · CPU | 36.08 | 0.9629 | 0.0441 | 0.0660 | 1.39 | 0.259 | 1.52 | 48.1 |
+| Steppe 200M 1-step (default) · GPU | 36.08 | 0.9629 | 0.0441 | 0.0663 | 1.39 | 0.269 | 1.52 | 48.1 |
+| Steppe 200M base, 20 steps · CPU | 36.04 | 0.9634 | 0.0429 | 0.0630 | 1.40 | 0.249 | 1.50 | 48.0 |
+| Steppe 200M base, 20 steps · GPU | 36.05 | 0.9634 | 0.0429 | 0.0634 | 1.40 | 0.259 | 1.50 | 48.0 |
+| Wan VAE floor (GT enc→dec) · CPU | 43.95 | 0.9901 | 0.0106 | 0.0188 | 0.78 | 0.200 | 1.00 | 47.4 |
+| Wan VAE floor (GT enc→dec) · GPU | 43.93 | 0.9900 | 0.0106 | 0.0191 | 0.79 | 0.212 | 1.01 | 47.4 |
+<!-- /table -->
+
+Frame interpolation (new frames):
+
+<!-- table experiment=vfi2x_ref methods=steppe-20M-1step,steppe-200M-1step,wanvae-floor metrics=psnr_y_interp,ssim_y_interp,lpips_interp,dists,warp_error runs=cpu,cuda -->
+| method | PSNR-Y dB ↑ (new frames) | SSIM-Y ↑ (new frames) | LPIPS ↓ (new frames) | DISTS ↓ | warp error ↓ |
+|---|---:|---:|---:|---:|---:|
+| Steppe 20M 1-step (lite) · CPU | 36.75 | 0.9769 | 0.0294 | 0.0463 | 1.23 |
+| Steppe 20M 1-step (lite) · GPU | 36.75 | 0.9769 | 0.0295 | 0.0462 | 1.24 |
+| Steppe 200M 1-step (default) · CPU | 36.98 | 0.9785 | 0.0259 | 0.0393 | 1.20 |
+| Steppe 200M 1-step (default) · GPU | 36.98 | 0.9785 | 0.0260 | 0.0394 | 1.20 |
+| Wan VAE floor (GT enc→dec) · CPU | 44.60 | 0.9909 | 0.0096 | 0.0194 | 0.91 |
+| Wan VAE floor (GT enc→dec) · GPU | 44.58 | 0.9909 | 0.0096 | 0.0195 | 0.91 |
+<!-- /table -->
+
+* **The GPU reproduces the CPU run.** On every clip of every method, PSNR-Y agrees to within 0.04 dB, SSIM-Y to
+  0.0002 and LPIPS to 0.0003. NIQE, MUSIQ (≤ 0.2), CLIP-IQA and warp error (≤ 0.06) move much less than they differ
+  between clips. The crops and faces are indistinguishable from the CPU figures in §3–§7. The classical
+  baselines, scored by the same harness on a different machine, agree with the CPU run's to within 3e-5, so the
+  scoring is not the source of any difference.
+* **One small, systematic difference: bf16 grain.** hff, the most noise-sensitive measure, is 0.004–0.012 higher
+  on average on the GPU for every 640x480 output, the Wan VAE floor included, which involves no Steppe at all
+  (0.001–0.002 at 1280x960). DISTS moves by up to 0.002. With the float32 VAE, CPU and GPU agree on every metric
+  (last table of this section). So the source is the bf16 VAE decoder: its GPU kernels round differently from the
+  CPU's AMX kernels and leave a faint grain that PSNR and LPIPS do not see.
+
+### Decode tiles, VAE precision and VRAM
+
+`sr2x_native` / `closeup`, Steppe 200M 1-step on the GPU, 3x3 tiles (the GPU default) vs the CPU's 2x2 tiles:
+
+<!-- table experiment=sr2x_native methods=steppe-200M-1step,steppe-200M-1step@tiles2x2 metrics=bp_psnr_y,bp_delta_e00,hff,warp_error,musiq,decode_seconds,decode_peak_vram_gb clips=closeup runs=cuda -->
+| method | back-proj. PSNR-Y dB ↑ | back-proj. ΔE00 ↓ | hff | warp error ↓ | MUSIQ ↑ | decode s | decode peak VRAM GB |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Steppe 200M 1-step (default) | **41.17** | 0.90 | 0.183 | **1.32** | **39.0** | 36.8 | 7.1 |
+| 200M 1-step, 2x2 decode tiles | 41.17 | **0.90** | 0.186 | 1.32 | 39.0 | 129.3 | 12.7 |
+<!-- /table -->
+
+bfloat16 vs float32 VAE (`sr2x_ref` / `closeup`, Steppe 200M 1-step), CPU and GPU:
+
+<!-- table experiment=sr2x_ref methods=steppe-200M-1step,steppe-200M-1step@fp32vae metrics=psnr_y,ssim_y,lpips,dists,delta_e00,hff,warp_error clips=closeup runs=cpu,cuda -->
+| method | PSNR-Y dB ↑ | SSIM-Y ↑ | LPIPS ↓ | DISTS ↓ | ΔE00 ↓ | hff | warp error ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Steppe 200M 1-step (default) · CPU | 37.12 | 0.9667 | 0.0346 | 0.0623 | 1.28 | 0.262 | 1.38 |
+| Steppe 200M 1-step (default) · GPU | 37.12 | 0.9667 | 0.0346 | 0.0627 | 1.29 | 0.272 | 1.39 |
+| 200M 1-step, fp32 VAE · CPU | 37.15 | 0.9669 | 0.0345 | 0.0615 | 1.28 | 0.258 | 1.37 |
+| 200M 1-step, fp32 VAE · GPU | 37.15 | 0.9669 | 0.0345 | 0.0615 | 1.28 | 0.258 | 1.37 |
+<!-- /table -->
+
+* **The decode tiles do not change the result.** On the same GPU, 3x3 and 2x2 tiles give the same
+  back-projection (41.17 dB), warp error (1.32) and MUSIQ (39.0). The CPU's 2x2 output of this clip scores 41.18 dB
+  and hff 0.182, against 0.183 for the GPU's 3x3 tiles and 0.186 for its 2x2 tiles. The 64 px blended overlap hides
+  the seams either way.
+* **On a 16 GB card they matter a lot for speed.** The 2x2 tiles allocate 12.7 GB during the decode, and PyTorch's
+  cache reserves several GB more. Under Windows (WDDM), a CUDA program that runs out of VRAM does not fail: the
+  driver moves memory to system RAM over PCIe, and the decode takes 129 s instead of 37 s (3.5x). Only the time
+  shows it. The runner therefore uses 3x3 tiles on CUDA (`--tile-grid auto`) and empties the CUDA cache before every
+  timed phase. On the CPU it keeps the 2x2 tiles, and CPU outputs are unchanged.
+* **bf16 vs float32 VAE:** the same quality on both devices, as in §8. Unlike on the CPU, float32 is about as fast
+  as bf16 on this GPU, because PyTorch runs float32 convolutions as TF32 on the tensor cores by default
+  (`torch.backends.cudnn.allow_tf32`). On `closeup` the encode took 1.1 s instead of 1.6 s, the decode 7.4 s
+  instead of 6.8 s, and the decode peaked at 7.1 GB of VRAM instead of 9.4 GB (one clip measured). The runner
+  keeps bf16 on CUDA (`--vae-dtype auto`) so the GPU run matches the CPU run's precision; `--vae-dtype float32` is
+  the choice for a GPU result without the bf16 grain.
 
 ---
 
@@ -421,9 +603,20 @@ uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step
 uv run python tables.py ../models/steppe-wan2.1/README.md      # refreshes the tables in this file
 ```
 
-On an NVIDIA GPU: `uv sync --no-group cpu --group cu128`, then `uv run --no-sync python run_all.py` (see the
-[repository README](../../README.md#running)). The numbers in this report come from the CPU run described in the
-header.
+The GPU run of §9 (NVIDIA, Linux or Windows; see the [repository README](../../README.md#running)):
+
+```bash
+cd models/steppe-wan2.1
+uv sync --no-group cpu --group cu128
+uv run --no-sync python run_all.py                     # ~19 min on an RTX 4090 Laptop GPU
+uv run --no-sync python run.py --experiment sr2x_native --clips closeup --configs steppe-200M-1step     --tile-grid 2 --suffix @tiles2x2                   # the decode-tiling control of §9
+cd ../../bench
+uv run python evaluate.py --run cuda                   # -> results/cuda/
+uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step --compare-runs "cpu=CPU: 4-core Xeon (AMX)" "cuda=GPU: RTX 4090 Laptop"
+uv run python tables.py ../models/steppe-wan2.1/README.md
+```
+
+Apart from §9, the numbers in this report come from the CPU run described in the header.
 
 Results are in [`results/`](results/) (`<experiment>.csv` / `.json`: mean over clips plus per-clip values; every
 output's settings, timings and peak RAM are in the JSON). Lossless output frames are written to `work/` (git-ignored).

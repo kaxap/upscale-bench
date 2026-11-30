@@ -1,0 +1,5 @@
+group,method,clips,clipiqa,delta_e00,dists,frames,height,hff,lpips,musiq,niqe,psnr_y,reference_hff,reference_warp_error,seconds_per_output_frame,seconds_total,ssim_y,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.25221,0.44187,0.054377,49,480,0.032059,0.0397,38.799,6.5848,43.521,0.16459,0.6978,0.00246,0.12054,0.99075,,,,0.68887,640
+baselines,lanczos,closeup|pan|spin|wide,0.26167,0.43861,0.048603,49,480,0.03521,0.038252,40.563,6.7493,44.251,0.16459,0.6978,0.0031071,0.15225,0.99183,,,,0.70543,640
+realesrgan,realesrgan-x2plus,closeup|pan|spin|wide,0.22827,1.3938,0.097963,49,480,0.31799,0.076307,53.772,5.8087,38.634,0.16459,0.6978,0.03115,1.5272,0.97368,1.1185,0.184,1.5272,1.1783,640
+realesrgan,realesrgan-x4plus,closeup|pan|spin|wide,0.39521,1.6037,0.12224,49,480,0.27383,0.095135,59.709,5.3577,38.696,0.16459,0.6978,0.14165,6.9395,0.97475,1.6328,0.631,6.1982,1.1722,640

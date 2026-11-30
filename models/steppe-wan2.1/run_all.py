@@ -1,6 +1,6 @@
 """
 Reproduces every Steppe-Wan2.1 run of the report card, in priority order (Linux, Windows, macOS).
-CPU-only timings on 4 cores: ~6 h in total; on a CUDA GPU it is far shorter.
+Wall time for all stages: ~6 h on 4 Xeon CPU cores, ~19 min on an RTX 4090 Laptop GPU (16 GB).
 
     uv run python run_all.py                       all stages, auto device (CUDA if this torch build has it)
     uv run python run_all.py native ref            only these stages
@@ -41,9 +41,13 @@ STAGES = {
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("stages", nargs="*", default=["all"], choices=["all", *STAGES], metavar="stage")
+    # no `choices`: some Python versions check the (list) default against them as one value and always reject it
+    parser.add_argument("stages", nargs="*", default=[], metavar="stage", help="all | " + " | ".join(STAGES))
     args, passthrough = parser.parse_known_args()
-    stages = list(STAGES) if "all" in args.stages else args.stages
+    unknown = [s for s in args.stages if s != "all" and s not in STAGES]
+    if unknown:
+        parser.error(f"unknown stage(s) {', '.join(unknown)}; choose from all, {', '.join(STAGES)}")
+    stages = list(STAGES) if not args.stages or "all" in args.stages else args.stages
     os.environ.setdefault("HF_HUB_OFFLINE", "0")
     for stage in stages:
         for run_args in STAGES[stage]:

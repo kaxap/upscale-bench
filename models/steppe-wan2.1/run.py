@@ -15,6 +15,13 @@ target_frames != input_frames (both = 2x resolution and 2x frame rate in one pas
 Device and precision: --device auto picks CUDA when available, else the CPU. --vae-dtype auto picks bfloat16 on
 CUDA, and on the CPU bfloat16 only when oneDNN has native bf16 kernels (AVX-512 BF16 / AMX); otherwise float32,
 because emulated bf16 convolutions are slower than float32 ones. Steppe itself always runs in bfloat16.
+
+Decode tiling (outputs above 640x480 only): --tile-grid auto splits the frame into 2x2 tiles on the CPU (~6 GB of RAM
+at 1280x960) and 3x3 tiles on CUDA (~7 GB of VRAM allocated). The 2x2 tiles allocate 12.7 GB on a GPU and reserve
+more; on a 16 GB card under Windows that spills into shared system memory and the decode gets ~3.5x slower.
+
+GPU timing hygiene: before anything is timed, the VAE gets a small warm-up pass and every Steppe model one pass per
+input shape; every timed phase starts from an emptied CUDA cache. GPU outputs are bit-identical from run to run.
 """
 
 import argparse
@@ -26,6 +33,7 @@ import sys
 import threading
 import time
 from contextlib import contextmanager
+from dataclasses import replace
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -91,6 +99,9 @@ class PeakMemory:
         cuda = self.device.type == "cuda"
         if cuda:
             torch.cuda.synchronize(self.device)
+            # hand blocks cached by the previous phase back to the driver: on a 16 GB card the Steppe upscale's cache
+            # plus a 640x480 decode otherwise exceed the VRAM, and Windows silently spills into system memory (~3x slower)
+            torch.cuda.empty_cache()
             torch.cuda.reset_peak_memory_stats(self.device)
         self.peak = self.process.memory_info().rss
         start = time.perf_counter()
@@ -134,15 +145,20 @@ def to_frames(pixels: torch.Tensor) -> np.ndarray:
 def encode(vae: AutoencoderKLWan, frames: np.ndarray, dtype: torch.dtype) -> torch.Tensor:
     """returns float32 latents on the CPU"""
     assert (frames.shape[0] - 1) % 4 == 0, "the Wan VAE needs 1 + 4k frames"
+    # always untiled: diffusers also tiles the encode while tiling is on (left on by the last tiled decode) and the
+    # frame is larger than a tile, which would make the latents depend on the order of the runs
+    vae.disable_tiling()
     return vae.encode(to_pixels(frames, dtype, vae.device)).latent_dist.mode().float().cpu()
 
 
 @torch.no_grad()
-def decode(vae: AutoencoderKLWan, latents: torch.Tensor, dtype: torch.dtype, tile: bool) -> np.ndarray:
+def decode(vae: AutoencoderKLWan, latents: torch.Tensor, dtype: torch.dtype, grid: int) -> np.ndarray:
+    """grid: 0 = untiled, n = n x n spatial tiles with a 64 px blended overlap"""
     height, width = latents.shape[-2] * 8, latents.shape[-1] * 8
-    if tile:
-        # 2 x 2 spatial tiles with 64 px blended overlap: keeps the 1280x960 decode inside 15 GB of RAM (or VRAM)
-        tile_h, tile_w = height // 2 + 96, width // 2 + 96
+    if grid:
+        # tile sides are multiples of 8 (one latent pixel); 2x2 at 1280x960 = 576x736 tiles (~6 GB of RAM on the CPU),
+        # 3x3 = 416x528 tiles (~9 GB of VRAM)
+        tile_h, tile_w = (-(-size // (grid * 8)) * 8 + 96 for size in (height, width))
         vae.enable_tiling(
             tile_sample_min_height=tile_h, tile_sample_min_width=tile_w,
             tile_sample_stride_height=tile_h - 64, tile_sample_stride_width=tile_w - 64,
@@ -150,6 +166,18 @@ def decode(vae: AutoencoderKLWan, latents: torch.Tensor, dtype: torch.dtype, til
     else:
         vae.disable_tiling()
     return to_frames(vae.decode(latents.to(device=vae.device, dtype=dtype)).sample)
+
+
+@torch.no_grad()
+def warm_up_vae(vae: AutoencoderKLWan, dtype: torch.dtype) -> None:
+    """one small untimed encode + tiled decode, so CUDA context, kernel loading and cuDNN setup are not timed"""
+    frames = np.random.default_rng(0).integers(0, 256, (5, 128, 128, 3), dtype=np.uint8)
+    decode(vae, encode(vae, frames, dtype), dtype, grid=2)
+
+
+def warm_up_upscaler(upscaler, latents: torch.Tensor, settings: UpscaleSettings) -> None:
+    """an untimed pass on the real input: the first call at a new shape is ~0.4 s slower (CUDA library heuristics)"""
+    upscaler.upscale(latents, replace(settings, steps=1) if settings.steps else settings)
 
 
 def lanczos(frames: np.ndarray, size: tuple[int, int]) -> np.ndarray:
@@ -181,6 +209,8 @@ def main() -> None:
     parser.add_argument("--threads", type=int, default=os.cpu_count(), help="CPU threads")
     parser.add_argument("--tile", choices=["auto", "on", "off"], default="auto",
                         help="spatial tiling of the VAE decode; auto = on above 640x480 output")
+    parser.add_argument("--tile-grid", choices=["auto", "2", "3", "4"], default="auto",
+                        help="n x n decode tiles when tiling; auto = 2 on the CPU, 3 on CUDA")
     parser.add_argument("--suffix", default="", help="appended to the output name, e.g. @fp32vae")
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
@@ -191,9 +221,13 @@ def main() -> None:
     vae_dtype = resolve_vae_dtype(args.vae_dtype, device)
     dtype = DTYPES[vae_dtype]
     print(f"device {device}, VAE {vae_dtype}, torch {torch.__version__}", flush=True)
+    tile_grid = (3 if device.type == "cuda" else 2) if args.tile_grid == "auto" else int(args.tile_grid)
     memory = PeakMemory(device)
     vae = load_vae(dtype, device)
+    if device.type == "cuda":
+        warm_up_vae(vae, dtype)
     upscalers: dict[str, object] = {}
+    warmed: set[tuple] = set()
     experiment_dir = WORK / "inputs" / args.experiment
     clips = args.clips or sorted(p.name for p in experiment_dir.iterdir())
     environment = {
@@ -212,6 +246,7 @@ def main() -> None:
         temporal = meta["target_frames"] != meta["input_frames"]
         target_w, target_h = meta["target_size"]
         tile = args.tile == "on" or (args.tile == "auto" and target_w * target_h > 640 * 480)
+        grid = tile_grid if tile else 0
         out_dir = WORK / "outputs" / GROUP / args.experiment / clip
         digest = hashlib.sha256(frames.tobytes()).hexdigest()[:16]
         latent_cache = WORK / "cache" / GROUP / f"latents_{digest}_{vae_dtype}_{device.type}.pt"
@@ -223,7 +258,8 @@ def main() -> None:
                 print(f"skip {args.experiment}/{clip}/{out_path.name} (exists)", flush=True)
                 continue
             record = {"method": name + args.suffix, "config": config, "experiment": args.experiment, "clip": clip,
-                      "spatial": spatial, "temporal": temporal, "tiled_decode": tile, "environment": environment}
+                      "spatial": spatial, "temporal": temporal, "tiled_decode": tile,
+                      "decode_tile_grid": grid or None, "environment": environment}
             kind = config["kind"]
             if kind == "floor":
                 if not (clip_dir / "reference.npy").exists():
@@ -233,7 +269,7 @@ def main() -> None:
                 with memory.phase(record, "encode"):
                     latents = encode(vae, reference, dtype)
                 with memory.phase(record, "decode"):
-                    output = decode(vae, latents, dtype, tile)
+                    output = decode(vae, latents, dtype, grid)
             else:
                 latents = cached_latents(vae, frames, dtype, latent_cache, memory, record)
                 if kind == "roundtrip":
@@ -241,7 +277,7 @@ def main() -> None:
                         print(f"skip {name}: roundtrip is defined for spatial experiments only", flush=True)
                         continue
                     with memory.phase(record, "decode"):
-                        output = decode(vae, latents, dtype, tile=False)
+                        output = decode(vae, latents, dtype, grid=0)
                     with memory.phase(record, "resize"):
                         output = lanczos(output, (target_w, target_h))
                 else:
@@ -257,6 +293,11 @@ def main() -> None:
                         temporal_window=config.get("temporal_window", 0),
                         temporal_context=config.get("temporal_context", 2),
                     )
+                    shape_key = (config["file"], tuple(latents.shape), spatial, temporal,
+                                 settings.temporal_window, settings.temporal_context)
+                    if device.type == "cuda" and shape_key not in warmed:
+                        warm_up_upscaler(upscaler, latents, settings)
+                        warmed.add(shape_key)
                     record["resolved_settings"] = {
                         k: v for k, v in vars(upscaler.resolve_settings(settings)).items()
                     }
@@ -265,7 +306,7 @@ def main() -> None:
                     record["latent_shape_in"] = list(latents.shape)
                     record["latent_shape_out"] = list(upscaled.shape)
                     with memory.phase(record, "decode"):
-                        output = decode(vae, upscaled, dtype, tile)
+                        output = decode(vae, upscaled, dtype, grid)
             assert output.shape[0] == meta["target_frames"], (output.shape, meta)
             assert (output.shape[2], output.shape[1]) == (target_w, target_h), (output.shape, meta)
             phases = [k for k in record if k.endswith("_seconds")]

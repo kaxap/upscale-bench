@@ -1,0 +1,5 @@
+group,method,clips,bp_delta_e00,bp_psnr_y,bp_ssim_y,clipiqa,decode_peak_rss_gb,decode_peak_vram_gb,decode_seconds,encode_peak_rss_gb,encode_peak_vram_gb,encode_seconds,frames,height,hff,input_hff,input_warp_error,musiq,niqe,seconds_per_output_frame,seconds_total,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.11943,55.489,0.99928,0.20657,,,,,,,49,960,0.022214,0.16459,0.6978,31.734,7.7731,0.010346,0.50695,0.70903,1280
+baselines,lanczos,closeup|pan|spin|wide,0.1133,57.29,0.99942,0.20756,,,,,,,49,960,0.02443,0.16459,0.6978,32.658,7.7633,0.012885,0.63134,0.72577,1280
+wan-vae-upscale2x,wan-vae-upscale2x-videolatents,closeup|pan|spin|wide,9.3322,29.202,0.94115,0.17951,2.255,9.195,7.0468,2.3235,8.175,4.2993,49,960,0.93551,0.16459,0.6978,27.7,13.124,0.23155,11.346,8.315,1280
+wan-vae-upscale2x,wan-vae-upscale2x,closeup|pan|spin|wide,0.81462,45.165,0.99187,0.17587,2.4478,8.669,10.708,2.32,4.4763,5.8077,49,960,0.28287,0.16459,0.6978,35.786,6.4144,0.33708,16.516,1.1454,1280

@@ -1,0 +1,7 @@
+group,method,clips,bp_delta_e00,bp_psnr_y,bp_ssim_y,clipiqa,decode_peak_rss_gb,decode_peak_vram_gb,decode_seconds,encode_peak_rss_gb,encode_peak_vram_gb,encode_seconds,frames,height,hff,input_hff,input_warp_error,musiq,niqe,seconds_per_output_frame,seconds_total,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.11943,55.489,0.99928,0.20657,,,,,,,49,960,0.022214,0.16459,0.6978,31.734,7.7731,0.010346,0.50695,,,,0.70903,1280
+baselines,lanczos,closeup|pan|spin|wide,0.1133,57.29,0.99942,0.20756,,,,,,,49,960,0.02443,0.16459,0.6978,32.658,7.7633,0.012885,0.63134,,,,0.72577,1280
+steppe-wan2.1,steppe-200M-1step,closeup|pan|spin|wide,0.94381,40.879,0.9851,0.19201,2.3035,7.1058,36.546,2.319,8.2023,4.0998,49,960,0.18677,0.16459,0.6978,38.016,7.1828,0.87935,43.088,2.2655,2.0438,2.4428,1.3744,1280
+steppe-wan2.1,steppe-200M-1step@tiles2x2,closeup,0.89548,41.171,0.98571,0.2085,4.41,12.658,129.26,2.186,8.172,4.156,49,960,0.1865,0.16489,0.76898,38.974,7.1694,2.7734,135.9,1.925,2.042,2.479,1.32,1280
+steppe-wan2.1,steppe-20M-1step,closeup|pan|spin|wide,1.0501,40.059,0.98161,0.19619,2.2205,6.725,36.441,2.319,8.2023,4.0998,49,960,0.19098,0.16459,0.6978,35.156,7.1659,0.83527,40.927,2.2003,0.7625,0.3865,1.5299,1280
+steppe-wan2.1,wanvae-roundtrip,closeup|pan|spin|wide,0.79242,44.114,0.99058,0.19285,2.1593,8.9815,6.7075,2.319,8.2023,4.0998,49,960,0.036117,0.16459,0.6978,32.61,7.7874,0.2334,11.437,,,,1.0477,1280

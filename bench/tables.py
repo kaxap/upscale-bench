@@ -11,6 +11,8 @@ A table is declared in the markdown with a marker pair; everything between the m
     metrics   metric keys (see METRICS); the best real method per column is bold
     per_clip  instead of the mean over clips, one column per clip for that single metric
     clips     average over these clips only (for ablations run on a subset); default: all clips of the experiment
+    runs      which run's results: cpu (default) = results/, anything else = results/<run>/ (evaluate.py --run cuda);
+              several (runs=cpu,cuda) give one row per method and run, unranked, for comparing the runs
 
     uv run python tables.py ../models/steppe-wan2.1/README.md
 """
@@ -23,7 +25,8 @@ from pathlib import Path
 from common import ROOT, load_spec
 from figures import name
 
-# key: (header, format, direction)  direction: 1 higher is better, -1 lower is better, 0 informational
+# key: (header, format, direction[, format for tables with a GPU run, whose phases take seconds, not minutes])
+# direction: 1 higher is better, -1 lower is better, 0 informational
 METRICS = {
     "psnr_y": ("PSNR-Y dB ↑", "{:.2f}", 1),
     "ssim_y": ("SSIM-Y ↑", "{:.4f}", 1),
@@ -41,12 +44,24 @@ METRICS = {
     "niqe": ("NIQE ↓", "{:.2f}", -1),
     "musiq": ("MUSIQ ↑", "{:.1f}", 1),
     "clipiqa": ("CLIP-IQA ↑", "{:.3f}", 1),
-    "seconds_per_output_frame": ("CPU s / frame", "{:.2f}", 0),
-    "encode_seconds": ("encode s", "{:.0f}", 0),
-    "upscale_seconds": ("upscale s", "{:.0f}", 0),
-    "decode_seconds": ("decode s", "{:.0f}", 0),
+    "seconds_per_output_frame": ("s / frame", "{:.2f}", 0),
+    "encode_seconds": ("encode s", "{:.0f}", 0, "{:.1f}"),
+    "upscale_seconds": ("upscale s", "{:.0f}", 0, "{:.1f}"),
+    "decode_seconds": ("decode s", "{:.0f}", 0, "{:.1f}"),
     "decode_peak_rss_gb": ("decode peak RAM GB", "{:.1f}", 0),
+    "encode_peak_vram_gb": ("encode peak VRAM GB", "{:.1f}", 0),
+    "upscale_peak_vram_gb": ("upscale peak VRAM GB", "{:.1f}", 0),
+    "decode_peak_vram_gb": ("decode peak VRAM GB", "{:.1f}", 0),
 }
+RUN_LABELS = {"cpu": "CPU", "cuda": "GPU"}
+# the run in results/ (run "cpu" here) was made on the CPU only for these groups; every other model's is a GPU run
+CPU_DEFAULT_GROUPS = {"steppe-wan2.1"}
+
+
+def run_label(group: str, run: str) -> str:
+    if run == "cpu" and group not in CPU_DEFAULT_GROUPS:
+        return "GPU"
+    return RUN_LABELS.get(run, run)
 CONTEXT_ROWS = {
     "+reference": ("Ground truth (original frames)", {"warp_error": "reference_warp_error", "hff": "reference_hff"}),
     "+input": ("Input frames (640x480)", {"warp_error": "input_warp_error", "hff": "input_hff"}),
@@ -54,10 +69,15 @@ CONTEXT_ROWS = {
 NOT_RANKED = {"wanvae-floor"}  # sees the ground truth; an upper bound, not a competitor
 
 
+def load_rows(group: str, experiment: str, run: str) -> dict[str, dict]:
+    path = ROOT / "models" / group / "results" / ("" if run == "cpu" else run) / f"{experiment}.json"
+    return {row["method"]: row for row in json.loads(path.read_text(encoding="utf-8"))} if path.exists() else {}
+
+
 def render(group: str, experiment: str, methods: list[str], metrics: list[str], per_clip: str | None,
-           subset: list[str] | None = None) -> str:
-    path = ROOT / "models" / group / "results" / f"{experiment}.json"
-    rows = {row["method"]: row for row in json.loads(path.read_text(encoding="utf-8"))} if path.exists() else {}
+           subset: list[str] | None = None, runs: list[str] | None = None) -> str:
+    runs = runs or ["cpu"]
+    rows_by_run = {run: load_rows(group, experiment, run) for run in runs}
     clips = subset or load_spec()["experiments"][experiment].get("clips", list(load_spec()["clips"]))
 
     def mean_of(row: dict, key: str) -> float | None:
@@ -68,13 +88,19 @@ def render(group: str, experiment: str, methods: list[str], metrics: list[str], 
         if any(v is None for v in values):
             return None
         return sum(values) / len(values)
+    def header(metric: str) -> str:
+        text = METRICS[metric][0]
+        if metric == "seconds_per_output_frame" and len(runs) == 1:
+            text = f"{run_label(group, runs[0])} {text}"
+        return text
+
     if per_clip:
-        header, fmt, direction = METRICS[per_clip]
         columns = [(clip, clip) for clip in clips] + [("mean", "mean")]
     else:
-        columns = [(m, METRICS[m][0]) for m in metrics]
+        columns = [(m, header(m)) for m in metrics]
 
-    def value(method: str, column: str) -> float | None:
+    def value(method: str, column: str, run: str = runs[0]) -> float | None:
+        rows = rows_by_run[run]
         if method in CONTEXT_ROWS:
             mapping = CONTEXT_ROWS[method][1]
             source = next(iter(rows.values()), None)
@@ -94,22 +120,29 @@ def render(group: str, experiment: str, methods: list[str], metrics: list[str], 
         return mean_of(row, column)
 
     best = {}
-    for column, _ in columns:
+    for column, _ in columns if len(runs) == 1 else []:
         direction = METRICS[per_clip][2] if per_clip else METRICS[column][2]
         candidates = [value(m, column) for m in methods if m not in CONTEXT_ROWS and m not in NOT_RANKED]
         candidates = [v for v in candidates if v is not None]
         if direction and len(candidates) > 1:
             best[column] = max(candidates) if direction > 0 else min(candidates)
     lines = ["| method | " + " | ".join(h for _, h in columns) + " |", "|---|" + "---:|" * len(columns)]
-    for method in methods:
+    for method, run in [(m, r) for m in methods for r in (runs[:1] if m in CONTEXT_ROWS else runs)]:
         label = CONTEXT_ROWS[method][0] if method in CONTEXT_ROWS else name(method)
         if method in CONTEXT_ROWS:
             label = f"*{label}*"
+        elif len(runs) > 1:
+            label = f"{label} · {run_label(group, run)}"
         cells = []
         for column, _ in columns:
-            v = value(method, column)
-            fmt = METRICS[per_clip][1] if per_clip else METRICS[column][1]
+            v = value(method, column, run)
+            spec = METRICS[per_clip or column]
+            fmt = spec[3] if len(spec) > 3 and runs != ["cpu"] else spec[1]
             text = "–" if v is None else fmt.format(v)
+            row = rows_by_run[run].get(method)
+            if (v is not None and column == "seconds_per_output_frame" and row and row.get("group") == "baselines"
+                    and run_label(group, run) == "GPU"):
+                text += " (CPU)"  # the classical baselines always run on the CPU
             if v is not None and column in best and abs(v - best[column]) < 1e-12 and method not in CONTEXT_ROWS:
                 text = f"**{text}**"
             cells.append(text)
@@ -127,7 +160,8 @@ def fill(markdown_path: Path) -> None:
         methods = args["methods"].split(",") + [r for r in args.get("rows", "").split(",") if r]
         metrics = args.get("metrics", "").split(",") if args.get("metrics") else []
         subset = args["clips"].split(",") if "clips" in args else None
-        table = render(group, args["experiment"], methods, metrics, args.get("per_clip"), subset)
+        runs = args["runs"].split(",") if "runs" in args else None
+        table = render(group, args["experiment"], methods, metrics, args.get("per_clip"), subset, runs)
         return match.group(1) + table + "\n" + match.group(4)
 
     markdown_path.write_text(pattern.sub(replace, text), encoding="utf-8")

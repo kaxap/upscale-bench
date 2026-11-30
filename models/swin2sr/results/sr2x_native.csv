@@ -1,0 +1,6 @@
+group,method,clips,bp_delta_e00,bp_psnr_y,bp_ssim_y,clipiqa,frames,height,hff,input_hff,input_warp_error,musiq,niqe,seconds_per_output_frame,seconds_total,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.11943,55.489,0.99928,0.20657,49,960,0.022214,0.16459,0.6978,31.734,7.7731,0.010346,0.50695,,,,0.70903,1280
+baselines,lanczos,closeup|pan|spin|wide,0.1133,57.29,0.99942,0.20756,49,960,0.02443,0.16459,0.6978,32.658,7.7633,0.012885,0.63134,,,,0.72577,1280
+swin2sr,swin2sr-classical-x2,closeup|pan|spin|wide,0.077893,63.803,0.99968,0.2098,49,960,0.038482,0.16459,0.6978,36.565,7.1076,1.8472,90.514,1.82,3.5,90.514,0.75851,1280
+swin2sr,swin2sr-compressed-x4,closeup|pan|spin|wide,2.517,39.128,0.97766,0.32178,49,960,0.028884,0.16459,0.6978,43.985,9.4164,1.9992,97.962,2.866,3.968,94.382,0.63272,1280
+swin2sr,swin2sr-realworld-x4,closeup|pan|spin|wide,0.88227,45.935,0.99294,0.25366,49,960,0.040767,0.16459,0.6978,44.662,8.1571,2.0106,98.518,2.8458,3.542,95.097,0.67439,1280

@@ -1,0 +1,6 @@
+group,method,clips,delta_e00,dists,frames,height,hff,lpips,lpips_interp,psnr_y,psnr_y_interp,reference_hff,reference_warp_error,seconds_per_output_frame,seconds_total,ssim_y,ssim_y_interp,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,blend,closeup|pan|spin|wide,0,0.066604,97,480,0.16733,0.027704,0.055986,66.129,32.573,0.16733,0.59555,0.0013679,0.13269,0.97115,0.9417,,,,2.3678,640
+baselines,minterpolate,closeup|pan|spin|wide,0.44316,0.040416,97,480,0.19252,0.014481,0.026481,47.636,37.136,0.16733,0.59555,0.047599,4.6171,0.99044,0.9817,,,,1.0059,640
+baselines,repeat,closeup|pan|spin|wide,0,0.037657,97,480,0.16733,0.023046,0.046571,64.732,29.75,0.16733,0.59555,0.00016962,0.016453,0.96407,0.9274,,,,3.1946,640
+frame-interpolation,film,closeup|pan|spin|wide,0,0.027824,97,480,0.16733,0.0066755,0.01349,69.131,38.639,0.16733,0.59555,0.039325,3.815,0.99347,0.9868,1.428,1.937,3.815,0.78279,640
+frame-interpolation,rife-4.26,closeup|pan|spin|wide,0,0.028427,97,480,0.16733,0.0069508,0.014046,69.162,38.702,0.16733,0.59555,0.00435,0.421,0.99339,0.98664,1.1745,0.187,0.421,0.77936,640

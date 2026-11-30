@@ -202,7 +202,8 @@ def evaluate_all(groups: list[str] | None, experiments: list[str] | None) -> Non
             # runs that shared the CPU with another job keep their quality metrics but contribute no timings
             timing_keys = () if run.get("timing_contended") else (
                 "seconds_total", "seconds_per_output_frame", "encode_seconds", "upscale_seconds",
-                "decode_seconds", "decode_peak_rss_gb", "upscale_peak_rss_gb", "encode_peak_rss_gb")
+                "decode_seconds", "decode_peak_rss_gb", "upscale_peak_rss_gb", "encode_peak_rss_gb",
+                "encode_peak_vram_gb", "upscale_peak_vram_gb", "decode_peak_vram_gb")
             result["timing_contended"] = bool(run.get("timing_contended"))
             for key in timing_keys:
                 if key in run:
@@ -254,13 +255,19 @@ def main() -> None:
     parser.add_argument("--groups", nargs="*", default=None)
     parser.add_argument("--experiments", nargs="*", default=None)
     parser.add_argument("--aggregate-only", action="store_true")
+    parser.add_argument("--run", default="",
+                        help="write the tables to models/<group>/results/<run>/ instead of results/, e.g. `cuda` for "
+                             "a GPU re-run next to the report's CPU run (tables.py: runs=cpu,cuda)")
     args = parser.parse_args()
     torch.set_num_threads(args.threads)
     cv2.setNumThreads(args.threads)
     if not args.aggregate_only:
         evaluate_all(args.groups, args.experiments)
     model_groups = sorted(p.name for p in OUTPUTS.iterdir() if p.name != "baselines")
-    aggregate({group: ROOT / "models" / group / "results" for group in model_groups if (ROOT / "models" / group).exists()})
+    if args.groups:  # rewrite only the tables of the groups asked for; the others may come from another run's cache
+        model_groups = [group for group in model_groups if group in args.groups]
+    aggregate({group: ROOT / "models" / group / "results" / args.run
+               for group in model_groups if (ROOT / "models" / group).exists()})
 
 
 if __name__ == "__main__":

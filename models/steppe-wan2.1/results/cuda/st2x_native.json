@@ -1,0 +1,146 @@
+[
+  {
+    "group": "baselines",
+    "method": "lanczos+blend",
+    "clips": [
+      "closeup"
+    ],
+    "complete": true,
+    "mean": {
+      "bp_delta_e00": 0.10617403770345037,
+      "bp_psnr_y": 58.28134664226379,
+      "bp_ssim_y": 0.9994500657252531,
+      "clipiqa": 0.2201909342637429,
+      "frames": 97.0,
+      "height": 960.0,
+      "hff": 0.023530930360335125,
+      "input_hff": 0.16488800042911483,
+      "musiq": 33.91851865328275,
+      "niqe": 7.891816608241693,
+      "seconds_per_output_frame": 0.005219531959623636,
+      "seconds_total": 0.5062946000834927,
+      "width": 1280.0
+    },
+    "per_clip": {
+      "closeup": {
+        "frames": 97,
+        "height": 960,
+        "width": 1280,
+        "bp_psnr_y": 58.28134664226379,
+        "bp_ssim_y": 0.9994500657252531,
+        "bp_delta_e00": 0.10617403770345037,
+        "input_hff": 0.16488800042911483,
+        "hff": 0.023530930360335125,
+        "niqe": 7.891816608241693,
+        "musiq": 33.91851865328275,
+        "clipiqa": 0.2201909342637429,
+        "timing_contended": false,
+        "seconds_total": 0.5062946000834927,
+        "seconds_per_output_frame": 0.005219531959623636,
+        "_stamp": "357580928:1796034814234082100"
+      }
+    }
+  },
+  {
+    "group": "baselines",
+    "method": "lanczos+minterpolate",
+    "clips": [
+      "closeup"
+    ],
+    "complete": true,
+    "mean": {
+      "bp_delta_e00": 0.39914217837490323,
+      "bp_psnr_y": 55.91196233104253,
+      "bp_ssim_y": 0.9987632306671409,
+      "clipiqa": 0.20010688098577353,
+      "frames": 97.0,
+      "height": 960.0,
+      "hff": 0.04725375842589391,
+      "input_hff": 0.16488800042911483,
+      "musiq": 33.88049521813026,
+      "niqe": 7.499258150837379,
+      "seconds_per_output_frame": 0.18447506804134428,
+      "seconds_total": 17.894081600010395,
+      "width": 1280.0
+    },
+    "per_clip": {
+      "closeup": {
+        "frames": 97,
+        "height": 960,
+        "width": 1280,
+        "bp_psnr_y": 55.91196233104253,
+        "bp_ssim_y": 0.9987632306671409,
+        "bp_delta_e00": 0.39914217837490323,
+        "input_hff": 0.16488800042911483,
+        "hff": 0.04725375842589391,
+        "niqe": 7.499258150837379,
+        "musiq": 33.88049521813026,
+        "clipiqa": 0.20010688098577353,
+        "timing_contended": false,
+        "seconds_total": 17.894081600010395,
+        "seconds_per_output_frame": 0.18447506804134428,
+        "_stamp": "357580928:1796034814434705700"
+      }
+    }
+  },
+  {
+    "group": "steppe-wan2.1",
+    "method": "steppe-200M-1step",
+    "clips": [
+      "closeup"
+    ],
+    "complete": true,
+    "mean": {
+      "bp_delta_e00": 0.9722542552220788,
+      "bp_psnr_y": 40.77370919962805,
+      "bp_ssim_y": 0.9854819620834027,
+      "clipiqa": 0.2103738417992225,
+      "decode_peak_rss_gb": 2.278,
+      "decode_peak_vram_gb": 7.385,
+      "decode_seconds": 71.821,
+      "encode_peak_rss_gb": 2.186,
+      "encode_peak_vram_gb": 8.172,
+      "encode_seconds": 4.156,
+      "frames": 97.0,
+      "height": 960.0,
+      "hff": 0.18822883267149884,
+      "input_hff": 0.16488800042911483,
+      "musiq": 40.37059754591722,
+      "niqe": 7.013032173866715,
+      "seconds_per_output_frame": 0.8316,
+      "seconds_total": 80.666,
+      "upscale_peak_rss_gb": 1.928,
+      "upscale_peak_vram_gb": 4.663,
+      "upscale_seconds": 4.689,
+      "width": 1280.0
+    },
+    "per_clip": {
+      "closeup": {
+        "frames": 97,
+        "height": 960,
+        "width": 1280,
+        "bp_psnr_y": 40.77370919962805,
+        "bp_ssim_y": 0.9854819620834027,
+        "bp_delta_e00": 0.9722542552220788,
+        "input_hff": 0.16488800042911483,
+        "hff": 0.18822883267149884,
+        "niqe": 7.013032173866715,
+        "musiq": 40.37059754591722,
+        "clipiqa": 0.2103738417992225,
+        "timing_contended": false,
+        "seconds_total": 80.666,
+        "seconds_per_output_frame": 0.8316,
+        "encode_seconds": 4.156,
+        "upscale_seconds": 4.689,
+        "decode_seconds": 71.821,
+        "decode_peak_rss_gb": 2.278,
+        "upscale_peak_rss_gb": 1.928,
+        "encode_peak_rss_gb": 2.186,
+        "encode_peak_vram_gb": 8.172,
+        "upscale_peak_vram_gb": 4.663,
+        "decode_peak_vram_gb": 7.385,
+        "_stamp": "357580928:1796038328224418200"
+      }
+    }
+  }
+]

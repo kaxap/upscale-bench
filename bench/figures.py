@@ -6,8 +6,10 @@ Visual material for a model's report card, written to models/<group>/results/fig
     compare_sr2x_native.mp4           side-by-side Lanczos | model on all clips (1:1 pixels of the 1280x960 output)
     demo_st2x_<clip>.mp4 / compare_st2x_<clip>.mp4   2x space + 2x time demo at 50 fps
     chart_*.png                       metric charts (reference palette of the dataviz method, validated)
+    chart_speed_<run>_<run>.png       --compare-runs only: phase timings of several runs (e.g. CPU vs GPU) side by side
 
     uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step
+    uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step --compare-runs "cpu=CPU" "cuda=GPU"
 """
 
 import argparse
@@ -49,6 +51,27 @@ NAMES = {
     "steppe-200M-1step_seed1": "200M 1-step, seed 1",
     "steppe-200M-1step_win4": "200M 1-step, temporal window 4",
     "steppe-200M-1step@fp32vae": "200M 1-step, fp32 VAE",
+    "steppe-200M-1step@tiles2x2": "200M 1-step, 2x2 decode tiles",
+    "realesrgan-x2plus": "Real-ESRGAN x2plus",
+    "realesrgan-x4plus": "Real-ESRGAN x4plus (4x→Lanczos)",
+    "swin2sr-realworld-x4": "Swin2SR real-world x4 (→Lanczos)",
+    "swin2sr-classical-x2": "Swin2SR classical x2",
+    "swin2sr-compressed-x4": "Swin2SR compressed x4 (→Lanczos)",
+    "wan-vae-upscale2x": "Wan VAE upscale2x (per frame)",
+    "wan-vae-upscale2x-videolatents": "Wan VAE upscale2x (video latents)",
+    "ltxv-upscaler": "LTX-Video spatial upscaler",
+    "ltxv-vae-roundtrip": "LTX VAE round-trip + Lanczos",
+    "sd-x2-latent": "SD x2 latent upscaler",
+    "seedvr2-3b": "SeedVR2 3B",
+    "seedvr2-7b": "SeedVR2 7B (fp8)",
+    "flashvsr-plus-base": "FlashVSR+ Base",
+    "flashvsr-plus-turbo": "FlashVSR+ Turbo",
+    "swiftvr": "SwiftVR",
+    "swiftvr-clip8": "SwiftVR (8-frame chunks)",
+    "infvsr": "InfVSR",
+    "kandinsky6-vsr": "Kandinsky 6.0 VSR 2.0",
+    "rife-4.26": "RIFE 4.26",
+    "film": "FILM",
     "repeat": "Frame repeat",
     "blend": "Linear blend",
     "minterpolate": "ffmpeg minterpolate (MCI)",
@@ -161,7 +184,7 @@ def full_frame(group: str, clip: str, default: str, out: Path) -> None:
     if left is None or right is None:
         return
     tiles = [(name("lanczos"), Image.fromarray(np.ascontiguousarray(left[24]))), (name(default), Image.fromarray(np.ascontiguousarray(right[24])))]
-    labelled_grid(tiles, 2, f"sr2x_native · {clip} · frame 24 (full 1280x960)", "Left: classical Lanczos 2x. Right: Steppe. Open at 100% to compare.").save(out, quality=88)
+    labelled_grid(tiles, 2, f"sr2x_native · {clip} · frame 24 (full 1280x960)", f"Left: classical Lanczos 2x. Right: {name(default)}. Open at 100% to compare.").save(out, quality=88)
 
 
 def encode_video(frames: list[np.ndarray], fps: float, out: Path, crf: int = 17) -> None:
@@ -237,8 +260,9 @@ def family(method: str) -> int:
     return 0
 
 
-def table(group: str, experiment: str) -> dict[str, dict]:
-    path = ROOT / "models" / group / "results" / f"{experiment}.json"
+def table(group: str, experiment: str, run: str = "cpu") -> dict[str, dict]:
+    """run: cpu = results/ (the report's run), anything else = results/<run>/ (evaluate.py --run)"""
+    path = ROOT / "models" / group / "results" / ("" if run == "cpu" else run) / f"{experiment}.json"
     if not path.exists():
         return {}
     return {row["method"]: row for row in json.loads(path.read_text(encoding="utf-8")) if row["complete"]}
@@ -348,16 +372,96 @@ def chart_speed(group: str, out: Path) -> None:
     plt.close(fig)
 
 
+def chart_speed_runs(group: str, runs: list[str], labels: list[str], out: Path) -> None:
+    """
+    The same phase breakdown as chart_speed for several runs (e.g. CPU and GPU), one panel per run. Each panel has
+    its own x scale (the runs differ by an order of magnitude), so totals and the speed-up are written on the bars.
+    """
+    tables = {run: {e: table(group, e, run) for e in ("sr2x_native", "sr2x_ref", "vfi2x_ref")} for run in runs}
+    rows, values = [], {run: [] for run in runs}
+    for experiment, label in (("sr2x_native", "640x480 → 1280x960"), ("sr2x_ref", "320x240 → 640x480"), ("vfi2x_ref", "12.5 → 25 fps @ 640x480")):
+        for method in ("steppe-20M-1step", "steppe-200M-1step", "steppe-200M-base", "wanvae-roundtrip"):
+            means = [tables[run][experiment].get(method, {}).get("mean", {}) for run in runs]
+            if not all("decode_seconds" in mean for mean in means):
+                continue
+            rows.append(f"{name(method).replace(' (default)', '').replace(' (lite)', '')}\n{label}")
+            for run, mean in zip(runs, means):
+                values[run].append([mean.get(k, 0) / mean["frames"] for k in ("encode_seconds", "upscale_seconds", "decode_seconds")])
+    if not rows:
+        return
+    fig, axes = plt.subplots(1, len(runs), figsize=(4.6 * len(runs) + 1.6, 0.55 * len(rows) + 1.6), dpi=150, sharey=True)
+    fig.patch.set_facecolor(SURFACE)
+    parts = ["VAE encode", "Steppe upscale", "VAE decode"]
+    for panel, (ax, run, label) in enumerate(zip(axes, runs, labels)):
+        style(ax)
+        ax.grid(True, axis="x", color=GRID)
+        ax.grid(False, axis="y")
+        bars = values[run]
+        for index, part in enumerate(parts):
+            ax.barh(range(len(bars)), [b[index] for b in bars], left=[sum(b[:index]) for b in bars], height=0.6,
+                    color=SERIES[index], edgecolor=SURFACE, linewidth=2, label=part)
+        for index, bar in enumerate(bars):
+            text = f"{sum(bar):.2f} s" if sum(bar) < 1 else f"{sum(bar):.1f} s"
+            if panel:
+                text += f"  ({sum(values[runs[0]][index]) / sum(bar):.0f}x faster)"
+            ax.annotate(text, (sum(bar), index), xytext=(5, 0), textcoords="offset points", va="center", fontsize=8, color=TEXT)
+        ax.set_xlim(0, max(sum(b) for b in bars) * (1.75 if panel else 1.3))
+        ax.set_xlabel("seconds per output frame (own scale)", color=TEXT, fontsize=9)
+        ax.set_title(label, color=TEXT, fontsize=10, loc="left")
+    axes[0].set_yticks(range(len(rows)), rows, fontsize=8, color=TEXT)
+    axes[0].invert_yaxis()
+    axes[0].legend(frameon=False, fontsize=8, labelcolor=TEXT, ncol=3, loc="lower left", bbox_to_anchor=(0, 1.06))
+    fig.suptitle("Where the time goes, per device", color=TEXT, fontsize=11, x=0.01, ha="left")
+    fig.tight_layout()
+    fig.savefig(out, facecolor=SURFACE)
+    plt.close(fig)
+
+
+def generic_figures(group: str, default: str, skip_videos: bool, out_dir: Path) -> None:
+    """Every other model: crops, faces and full frames of all of the group's methods next to the classical baselines."""
+    spec = load_spec()
+    methods = {e: sorted({p.stem for p in (OUTPUTS / group / e).glob("*/*.npy")}, key=lambda m: (m != default, m))
+               for e in spec["experiments"]}
+    for clip in spec["clips"]:
+        if methods.get("sr2x_native"):
+            crops_figure(group, "sr2x_native", clip, ["input", "lanczos"] + methods["sr2x_native"], 24, out_dir / f"crops_sr2x_native_{clip}.jpg")
+            full_frame(group, clip, default, out_dir / f"frame_sr2x_native_{clip}.jpg")
+        if methods.get("sr2x_ref"):
+            crops_figure(group, "sr2x_ref", clip, ["reference", "input", "lanczos"] + methods["sr2x_ref"], 24, out_dir / f"crops_sr2x_ref_{clip}.jpg")
+        if methods.get("vfi2x_ref"):
+            crops_figure(group, "vfi2x_ref", clip, ["reference", "repeat", "blend", "minterpolate"] + methods["vfi2x_ref"], 49,
+                         out_dir / f"crops_vfi2x_ref_{clip}.jpg")
+    if methods.get("sr2x_native"):
+        faces_figure(group, "sr2x_native", ["input", "lanczos"] + methods["sr2x_native"], 24, out_dir / "faces_sr2x_native.jpg")
+    if methods.get("sr2x_ref"):
+        faces_figure(group, "sr2x_ref", ["reference", "lanczos"] + methods["sr2x_ref"], 24, out_dir / "faces_sr2x_ref.jpg")
+    if not skip_videos and methods.get("sr2x_native"):
+        videos(group, default, out_dir)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--group", required=True)
     parser.add_argument("--default", required=True)
     parser.add_argument("--skip-videos", action="store_true")
+    parser.add_argument("--compare-runs", nargs="+", metavar="RUN=LABEL",
+                        help="only draw chart_speed_<runs>.png comparing runs, e.g. "
+                             "'cpu=CPU: 4-core Xeon' 'cuda=GPU: RTX 4090 Laptop' (cpu = results/, else results/<run>/)")
     args = parser.parse_args()
     group, default = args.group, args.default
     out_dir = ROOT / "models" / group / "results" / "figures"
     out_dir.mkdir(parents=True, exist_ok=True)
+    if args.compare_runs:
+        runs, labels = zip(*(item.split("=", 1) for item in args.compare_runs))
+        out = out_dir / f"chart_speed_{'_'.join(runs)}.png"
+        chart_speed_runs(group, list(runs), list(labels), out)
+        print(out.name)
+        return
     spec = load_spec()
+    if group != "steppe-wan2.1":
+        generic_figures(group, default, args.skip_videos, out_dir)
+        print("\n".join(sorted(p.name for p in out_dir.iterdir())))
+        return
     native = ["input", "bicubic", "lanczos", "wanvae-roundtrip", "steppe-20M-1step", default, "steppe-200M-base"]
     reference = ["reference", "input", "lanczos", "wanvae-floor", "wanvae-roundtrip", "steppe-20M-1step", default, "steppe-200M-base"]
     sweep = ["reference", "steppe-200M-1step_hff-off", "steppe-200M-1step_hff0.3", "steppe-200M-1step_hff0.6", default,
