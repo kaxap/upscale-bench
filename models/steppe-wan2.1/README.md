@@ -91,7 +91,49 @@ All three take 2x space, 2x time or both. For time, T latent frames become 1 + 2
 | *Input frames (640x480)* | – | – | – | 0.165 | 0.70 | – | – | – |
 <!-- /table -->
 
-<!-- native-notes -->
+Temporal stability per clip (warp error; the input's own level is the last row):
+
+<!-- table experiment=sr2x_native methods=lanczos,wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step per_clip=warp_error rows=+input -->
+<!-- /table -->
+
+![Faces of the soloist, frame 24 of each clip](results/figures/faces_sr2x_native.jpg)
+
+![spin, frame 24](results/figures/crops_sr2x_native_spin.jpg)
+
+More: [wide](results/figures/crops_sr2x_native_wide.jpg) ·
+[pan](results/figures/crops_sr2x_native_pan.jpg) ·
+[closeup](results/figures/crops_sr2x_native_closeup.jpg) · full frames
+([wide](results/figures/frame_sr2x_native_wide.jpg), [spin](results/figures/frame_sr2x_native_spin.jpg),
+[pan](results/figures/frame_sr2x_native_pan.jpg), [closeup](results/figures/frame_sr2x_native_closeup.jpg)) ·
+side-by-side video, Lanczos | Steppe 200M: [`compare_sr2x_native.mp4`](results/figures/compare_sr2x_native.mp4).
+
+What happens on the real video:
+
+* **Steppe does add detail.** A plain 2x interpolation lowers the per-pixel sharpness (hff) from the input's 0.165
+  to about 0.02. Steppe's 1280x960 frames are back at 0.19, so it invents new high-frequency texture at roughly the
+  density the 640x480 input had. You can see it on the bodice sequins, the tambourine rim, the tutu edge and the
+  hair ornament. Two of the three no-reference IQA models prefer it: MUSIQ 37.9 vs 32.7 for Lanczos (+16 %), NIQE
+  7.18 vs 7.76. CLIP-IQA does not (0.191 vs 0.208).
+* **It does not reach the sharpness it was asked for.** The default target is hff 0.9 and the output measures
+  0.19 on Steppe's own scale (computed with the quantile table from its `hff.py`). On a source this soft the
+  conditioning is far from met. §5 shows how the output responds to the setting.
+* **The faces are ruined.** The soloist's face is only 15–20 px tall in the source. Both Steppe models turn it into
+  a mask-like face in all four clips: dark empty eye sockets, a zigzag of "teeth", smeared features. The Wan VAE
+  round-trip alone already flattens the closeup face, but the texture Steppe generates on top is what makes it
+  grotesque. On this footage that settles the verdict on its own: viewers look at the dancer's face first.
+* **It is a different picture, not the same picture made sharper.** Scaling the output back down to 640x480 gives
+  40.9 dB against the input; Lanczos gives 57.3 dB. Most of that loss (down to 44.1 dB) is already the Wan VAE
+  encode→decode; Steppe costs another ~3 dB. The colour shifts too: back-projection ΔE00 is 0.94, versus 0.78 for
+  the VAE alone and 0.11 for Lanczos. That is below the "noticeable side by side" level on average but concentrated
+  in the saturated reds.
+* **The generated texture flickers.** Warp error is 1.38 for 200M and 1.53 for 20M, against 0.73 for Lanczos and 0.70
+  in the input itself. That is about 2x the natural level in every clip: 2.4x on the static wide shot (0.78 vs 0.32)
+  and 2.0x on the pan (2.02 vs 0.99). The sequin sparkle and the face texture crawl from frame to frame. The VAE
+  round-trip alone is at 1.04.
+* **Motion blur is left alone.** Blurred arms and tutus stay blurred, with no ringing or invented edges, and the
+  dark background stays clean. Steppe only changes areas that already have texture.
+* **200M vs 20M:** the 200M model is better on every metric (back-projection +0.8 dB, warp error 1.38 vs 1.53, MUSIQ
+  37.9 vs 35.0). At normal viewing size the two look alike, and they fail on the faces the same way.
 
 ## 4. Fidelity: 320x240 → 640x480 against the original frames
 
