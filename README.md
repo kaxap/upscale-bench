@@ -32,14 +32,46 @@ harness and appear in every model's tables.
 
 ## Running
 
-Requires [`uv`](https://docs.astral.sh/uv/) and `ffmpeg`. Bulky intermediate frames go to `work/` (git-ignored).
+Works on Linux, Windows and macOS. Requires [`uv`](https://docs.astral.sh/uv/) and FFmpeg (`ffmpeg` and `ffprobe`
+on `PATH`). Bulky intermediate frames go to `work/` (git-ignored, ~10 GB for every Steppe run).
+
+| | install |
+|---|---|
+| Windows (PowerShell) | `winget install astral-sh.uv` and `winget install Gyan.FFmpeg`, then open a new terminal |
+| macOS | `brew install uv ffmpeg` |
+| Debian / Ubuntu | `curl -LsSf https://astral.sh/uv/install.sh \| sh` and `sudo apt install ffmpeg` |
+
+The same commands work in bash and PowerShell, run from the repository root:
 
 ```bash
-cd bench && uv sync && uv run python prepare.py && uv run python baselines.py   # inputs + baselines
-cd ../models/steppe-wan2.1 && uv sync && ./run_all.sh                           # model outputs
-cd ../../bench && uv run python evaluate.py                                     # metrics -> models/*/results/
-uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step      # figures + videos
+cd bench
+uv sync
+uv run python prepare.py          # cut the clips, build inputs + ground truth into work/inputs
+uv run python baselines.py        # bicubic / Lanczos / repeat / blend / minterpolate
+cd ../models/steppe-wan2.1
+uv sync                           # CPU build of torch (the one the report card was made with)
+uv run python run_all.py          # all Steppe runs; `uv run python run_all.py native ref` runs single stages
+cd ../../bench
+uv run python evaluate.py         # metrics -> models/*/results/
+uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step   # crops, charts, videos
+uv run python tables.py ../models/steppe-wan2.1/README.md                    # refresh the report card tables
 ```
+
+**NVIDIA GPU (Linux or Windows):** the Steppe environment also has a CUDA 12.8 build of torch. Sync it once, then
+use `--no-sync` so `uv run` does not switch back to the CPU build:
+
+```bash
+cd models/steppe-wan2.1
+uv sync --no-group cpu --group cu128
+uv run --no-sync python run_all.py            # --device auto picks CUDA; force with --device cuda / --device cpu
+```
+
+The runner picks the VAE precision itself (`--vae-dtype auto`): bfloat16 on CUDA, and on the CPU only when it has
+native bf16 kernels (AVX-512 BF16 / AMX). Otherwise it uses float32, which is faster there than emulated bf16. The
+report card shows the two give the same quality. Runs that already have an output are skipped, so an interrupted
+`run_all.py` resumes where it stopped. Every output's JSON sidecar records the OS, device, GPU and precision.
+Re-running `evaluate.py` and `tables.py` on your own outputs rewrites the numbers in `models/*/results/` and in the
+report card tables. The report's prose was written for the CPU run described in its header.
 
 ## Adding a model
 

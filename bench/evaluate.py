@@ -191,14 +191,14 @@ def evaluate_all(groups: list[str] | None, experiments: list[str] | None) -> Non
         kind = spec["experiments"][experiment]["kind"]
         cache = METRICS_DIR / group / experiment / clip / f"{method}.json"
         stamp = f"{path.stat().st_size}:{path.stat().st_mtime_ns}"
-        if cache.exists() and json.loads(cache.read_text()).get("_stamp") == stamp:
+        if cache.exists() and json.loads(cache.read_text(encoding="utf-8")).get("_stamp") == stamp:
             continue
         start = time.perf_counter()
         output = np.load(path)
         result = score(output, experiment, clip, kind, with_nr=kind != "temporal")
         sidecar = path.with_suffix(".json")
         if sidecar.exists():
-            run = json.loads(sidecar.read_text())
+            run = json.loads(sidecar.read_text(encoding="utf-8"))
             # runs that shared the CPU with another job keep their quality metrics but contribute no timings
             timing_keys = () if run.get("timing_contended") else (
                 "seconds_total", "seconds_per_output_frame", "encode_seconds", "upscale_seconds",
@@ -211,7 +211,7 @@ def evaluate_all(groups: list[str] | None, experiments: list[str] | None) -> Non
                 result["seconds_per_output_frame"] = run["seconds_total"] / output.shape[0]
         result["_stamp"] = stamp
         cache.parent.mkdir(parents=True, exist_ok=True)
-        cache.write_text(json.dumps(result, indent=2))
+        cache.write_text(json.dumps(result, indent=2), encoding="utf-8")
         print(f"{group}/{experiment}/{clip}/{method}: " + ", ".join(
             f"{k}={v:.4g}" for k, v in result.items() if isinstance(v, float)) + f"  ({time.perf_counter() - start:.0f}s)", flush=True)
 
@@ -222,7 +222,7 @@ def aggregate(results_dirs: dict[str, Path]) -> None:
     rows_by_experiment: dict[str, dict[tuple[str, str], dict[str, dict]]] = {}
     for path in sorted(METRICS_DIR.glob("*/*/*/*.json")):
         group, experiment, clip, method = path.parts[-4], path.parts[-3], path.parts[-2], path.stem
-        rows_by_experiment.setdefault(experiment, {}).setdefault((group, method), {})[clip] = json.loads(path.read_text())
+        rows_by_experiment.setdefault(experiment, {}).setdefault((group, method), {})[clip] = json.loads(path.read_text(encoding="utf-8"))
     for group, directory in results_dirs.items():
         directory.mkdir(parents=True, exist_ok=True)
         for experiment, rows in rows_by_experiment.items():
@@ -238,9 +238,9 @@ def aggregate(results_dirs: dict[str, Path]) -> None:
                               "complete": sorted(per_clip) == sorted(clips), "mean": mean, "per_clip": per_clip})
             if not any(row["group"] == group for row in table):
                 continue
-            (directory / f"{experiment}.json").write_text(json.dumps(table, indent=2))
+            (directory / f"{experiment}.json").write_text(json.dumps(table, indent=2), encoding="utf-8")
             columns = sorted({k for row in table for k in row["mean"]})
-            with open(directory / f"{experiment}.csv", "w", newline="") as handle:
+            with open(directory / f"{experiment}.csv", "w", newline="", encoding="utf-8") as handle:
                 writer = csv.writer(handle)
                 writer.writerow(["group", "method", "clips"] + columns)
                 for row in table:

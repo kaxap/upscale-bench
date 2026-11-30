@@ -12,7 +12,9 @@ Layout of the (git-ignored) work directory:
 
 import json
 import math
+import shutil
 import subprocess
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -25,8 +27,17 @@ INPUTS = WORK / "inputs"
 OUTPUTS = WORK / "outputs"
 
 
+def ffmpeg_tool(name: str) -> str:
+    """Full path of ffmpeg / ffprobe, or a clear exit when FFmpeg is not installed."""
+    path = shutil.which(name)
+    if path is None:
+        sys.exit(f"{name} was not found on PATH. Install FFmpeg (Windows: `winget install Gyan.FFmpeg`, then open a new "
+                 "terminal; macOS: `brew install ffmpeg`; Debian/Ubuntu: `apt install ffmpeg`).")
+    return path
+
+
 def load_spec() -> dict:
-    return json.loads((BENCH / "clips.json").read_text())
+    return json.loads((BENCH / "clips.json").read_text(encoding="utf-8"))
 
 
 def read_video_rgb(path: Path, start: int, count: int, step: int = 1) -> np.ndarray:
@@ -38,14 +49,14 @@ def read_video_rgb(path: Path, start: int, count: int, step: int = 1) -> np.ndar
         frames: [count, H, W, 3], dtype: uint8
     """
     probe = subprocess.run(
-        ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", str(path)],
+        [ffmpeg_tool("ffprobe"), "-v", "error", "-select_streams", "v:0", "-show_entries", "stream=width,height", "-of", "json", str(path)],
         capture_output=True, check=True, text=True,
     )
     stream = json.loads(probe.stdout)["streams"][0]
     width, height = stream["width"], stream["height"]
     select = f"select='between(n\\,{start}\\,{start + count * step - 1})*not(mod(n-{start}\\,{step}))'"
     command = [
-        "ffmpeg", "-v", "error", "-i", str(path),
+        ffmpeg_tool("ffmpeg"), "-v", "error", "-i", str(path),
         "-vf", f"{select},scale=in_color_matrix=bt709:in_range=tv:flags=bicubic+accurate_rnd+full_chroma_int,format=rgb24",
         "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
     ]
@@ -80,7 +91,7 @@ def save_frames(path: Path, frames: np.ndarray, meta: dict | None = None) -> Non
     path.parent.mkdir(parents=True, exist_ok=True)
     np.save(path, frames)
     if meta is not None:
-        path.with_suffix(".json").write_text(json.dumps(meta, indent=2))
+        path.with_suffix(".json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
 
 
 # --- High-frequency feature (hff) -------------------------------------------------------------------------------

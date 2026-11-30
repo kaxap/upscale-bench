@@ -4,7 +4,6 @@ version = "0.1.0"
 description = "upscale-bench runner for TensorForger/Steppe-Wan2.1 (generative 2x latent upscaler for Wan 2.1 VAE latents)"
 requires-python = ">=3.11,<3.14"
 dependencies = [
-    "torch==2.9.1",
     "diffusers==0.35.2",
     "safetensors>=0.4",
     "huggingface_hub>=0.30",
@@ -14,13 +13,31 @@ dependencies = [
     "steppe @ git+https://github.com/TensorForger/ComfyUI-Steppe@df0ab4ba218e5b7509a6c30ecf0db55a0b17ab83",
 ]
 
+# torch comes from one of two mutually exclusive groups:
+#   cpu   (default)  uv sync                                  -> torch 2.9.1+cpu   (Linux / Windows / macOS)
+#   cu128 (NVIDIA)   uv sync --no-group cpu --group cu128     -> torch 2.9.1+cu128 (Linux / Windows x86-64)
+# After a cu128 sync, run with `uv run --no-sync ...`: a plain `uv run` re-syncs the default (cpu) group.
+[dependency-groups]
+cpu = ["torch==2.9.1"]
+cu128 = ["torch==2.9.1"]
+
 [tool.uv]
 package = false
+default-groups = ["cpu"]
+conflicts = [[{ group = "cpu" }, { group = "cu128" }]]
 
 [tool.uv.sources]
-torch = { index = "pytorch-cpu" }
+torch = [
+    { index = "pytorch-cpu", group = "cpu" },
+    { index = "pytorch-cu128", group = "cu128" },
+]
 
 [[tool.uv.index]]
 name = "pytorch-cpu"
 url = "https://download.pytorch.org/whl/cpu"
+explicit = true
+
+[[tool.uv.index]]
+name = "pytorch-cu128"
+url = "https://download.pytorch.org/whl/cu128"
 explicit = true

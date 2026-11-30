@@ -14,7 +14,7 @@ import time
 
 import numpy as np
 
-from common import INPUTS, OUTPUTS, load_spec, resize_frames, save_frames
+from common import INPUTS, OUTPUTS, ffmpeg_tool, load_spec, resize_frames, save_frames
 
 
 def spatial(frames: np.ndarray, size: tuple[int, int]) -> dict[str, tuple[np.ndarray, float]]:
@@ -29,7 +29,7 @@ def spatial(frames: np.ndarray, size: tuple[int, int]) -> dict[str, tuple[np.nda
 def minterpolate(frames: np.ndarray, input_fps: float, fps: float, target_frames: int) -> np.ndarray:
     count, height, width = frames.shape[:3]
     command = [
-        "ffmpeg", "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
+        ffmpeg_tool("ffmpeg"), "-v", "error", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
         "-framerate", f"{input_fps}", "-i", "-",
         "-vf", f"minterpolate=fps={fps}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1",
         "-fps_mode", "passthrough", "-f", "rawvideo", "-pix_fmt", "rgb24", "-",
@@ -69,7 +69,7 @@ def main() -> None:
         for clip in setup.get("clips", spec["clips"]):
             directory = INPUTS / experiment / clip
             frames = np.load(directory / "input.npy")
-            meta = json.loads((directory / "meta.json").read_text())
+            meta = json.loads((directory / "meta.json").read_text(encoding="utf-8"))
             if setup["kind"] == "spatial":
                 results = spatial(frames, tuple(meta["target_size"]))
             elif setup["kind"] == "spatiotemporal":

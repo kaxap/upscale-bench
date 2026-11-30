@@ -407,12 +407,23 @@ VAE precision: bfloat16 (used everywhere) vs float32 Wan VAE, `sr2x_ref` / `clos
 ## Reproduce
 
 ```bash
-# from the repository root
-cd bench && uv sync && uv run python prepare.py && uv run python baselines.py
-cd ../models/steppe-wan2.1 && uv sync && ./run_all.sh        # downloads ~1.4 GB of weights on first use; ~6 h on 4 CPU cores, plus ~40 min of scoring
-cd ../../bench && uv run python evaluate.py && uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step
+# from the repository root (bash or PowerShell)
+cd bench
+uv sync
+uv run python prepare.py
+uv run python baselines.py
+cd ../models/steppe-wan2.1
+uv sync
+uv run python run_all.py      # downloads ~1.4 GB of weights on first use; ~6 h on 4 CPU cores
+cd ../../bench
+uv run python evaluate.py     # ~40 min on 4 CPU cores
+uv run python figures.py --group steppe-wan2.1 --default steppe-200M-1step
 uv run python tables.py ../models/steppe-wan2.1/README.md      # refreshes the tables in this file
 ```
+
+On an NVIDIA GPU: `uv sync --no-group cpu --group cu128`, then `uv run --no-sync python run_all.py` (see the
+[repository README](../../README.md#running)). The numbers in this report come from the CPU run described in the
+header.
 
 Results are in [`results/`](results/) (`<experiment>.csv` / `.json`: mean over clips plus per-clip values; every
 output's settings, timings and peak RAM are in the JSON). Lossless output frames are written to `work/` (git-ignored).

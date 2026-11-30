@@ -57,7 +57,7 @@ NOT_RANKED = {"wanvae-floor"}  # sees the ground truth; an upper bound, not a co
 def render(group: str, experiment: str, methods: list[str], metrics: list[str], per_clip: str | None,
            subset: list[str] | None = None) -> str:
     path = ROOT / "models" / group / "results" / f"{experiment}.json"
-    rows = {row["method"]: row for row in json.loads(path.read_text())} if path.exists() else {}
+    rows = {row["method"]: row for row in json.loads(path.read_text(encoding="utf-8"))} if path.exists() else {}
     clips = subset or load_spec()["experiments"][experiment].get("clips", list(load_spec()["clips"]))
 
     def mean_of(row: dict, key: str) -> float | None:
@@ -119,7 +119,7 @@ def render(group: str, experiment: str, methods: list[str], metrics: list[str], 
 
 def fill(markdown_path: Path) -> None:
     group = markdown_path.resolve().parent.name
-    text = markdown_path.read_text()
+    text = markdown_path.read_text(encoding="utf-8")
     pattern = re.compile(r"(<!-- table (?P<args>[^>]*?) -->\n)(?P<body>.*?)(<!-- /table -->)", re.S)
 
     def replace(match: re.Match) -> str:
@@ -130,7 +130,7 @@ def fill(markdown_path: Path) -> None:
         table = render(group, args["experiment"], methods, metrics, args.get("per_clip"), subset)
         return match.group(1) + table + "\n" + match.group(4)
 
-    markdown_path.write_text(pattern.sub(replace, text))
+    markdown_path.write_text(pattern.sub(replace, text), encoding="utf-8")
 
 
 if __name__ == "__main__":

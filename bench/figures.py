@@ -22,10 +22,12 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from PIL import Image, ImageDraw, ImageFont  # noqa: E402
 
-from common import INPUTS, OUTPUTS, ROOT, load_spec  # noqa: E402
+from common import INPUTS, OUTPUTS, ROOT, ffmpeg_tool, load_spec  # noqa: E402
 
-FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf"
-FONT_BOLD = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
+# matplotlib bundles DejaVu Sans, so the panels render identically on Linux, Windows and macOS
+FONT_DIR = Path(matplotlib.get_data_path()) / "fonts" / "ttf"
+FONT = str(FONT_DIR / "DejaVuSans.ttf")
+FONT_BOLD = str(FONT_DIR / "DejaVuSans-Bold.ttf")
 TEXT, TEXT_2, GRID, SURFACE = "#191919", "#666666", "#e4e4e4", "#ffffff"
 SERIES = ["#257de0", "#f47230", "#00b894"]  # categorical slots 1-3 (all-pairs validated, light surface)
 
@@ -98,7 +100,7 @@ def labelled_grid(tiles: list[tuple[str, Image.Image]], columns: int, title: str
 
 def crops_figure(group: str, experiment: str, clip: str, methods: list[str], frame_index: int, out: Path) -> None:
     spec = load_spec()
-    meta = json.loads((INPUTS / experiment / clip / "meta.json").read_text())
+    meta = json.loads((INPUTS / experiment / clip / "meta.json").read_text(encoding="utf-8"))
     x, y, w, h = spec["clips"][clip]["roi"]  # in original 640x480 coordinates
     in_w = meta["input_size"][0]
     out_w = meta["target_size"][0]
@@ -128,7 +130,7 @@ def faces_figure(group: str, experiment: str, methods: list[str], frame_index: i
     """Rows = methods, columns = clips: a 64x48 px (640x480 coordinates) box around the soloist's face, zoomed."""
     spec = load_spec()
     clips = [c for c in spec["experiments"][experiment].get("clips", list(spec["clips"])) if "face" in spec["clips"][c]]
-    meta = json.loads((INPUTS / experiment / clips[0] / "meta.json").read_text())
+    meta = json.loads((INPUTS / experiment / clips[0] / "meta.json").read_text(encoding="utf-8"))
     tile = (288, 216)
     pad, label_w, head_h, top_h = 8, 250, 64, 26
     rows = [m for m in methods if load(group, experiment, clips[0], m) is not None]
@@ -164,7 +166,7 @@ def full_frame(group: str, clip: str, default: str, out: Path) -> None:
 
 def encode_video(frames: list[np.ndarray], fps: float, out: Path, crf: int = 17) -> None:
     height, width = frames[0].shape[:2]
-    command = ["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
+    command = [ffmpeg_tool("ffmpeg"), "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{width}x{height}",
                "-framerate", str(fps), "-i", "-", "-c:v", "libx264", "-preset", "slow", "-crf", str(crf),
                "-pix_fmt", "yuv420p", "-vf", "scale=out_color_matrix=bt709:out_range=tv", "-color_primaries", "bt709",
                "-color_trc", "bt709", "-colorspace", "bt709", "-movflags", "+faststart", str(out)]
@@ -239,7 +241,7 @@ def table(group: str, experiment: str) -> dict[str, dict]:
     path = ROOT / "models" / group / "results" / f"{experiment}.json"
     if not path.exists():
         return {}
-    return {row["method"]: row for row in json.loads(path.read_text()) if row["complete"]}
+    return {row["method"]: row for row in json.loads(path.read_text(encoding="utf-8")) if row["complete"]}
 
 
 def chart_tradeoff(group: str, out: Path) -> None:

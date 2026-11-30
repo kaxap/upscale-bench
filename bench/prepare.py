@@ -60,7 +60,7 @@ def main() -> None:
                     fps=spec["fps"],
                 )
             save_frames(directory / "input.npy", model_input)
-            (directory / "meta.json").write_text(json.dumps(meta, indent=2))
+            (directory / "meta.json").write_text(json.dumps(meta, indent=2), encoding="utf-8")
             print(experiment, clip, model_input.shape, "->", meta["target_frames"], meta["target_size"])
 
 
