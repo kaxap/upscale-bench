@@ -12,9 +12,9 @@ A small, reproducible benchmark for **video upscaling models**: what each model 
 
 ## Results so far
 
-| model | task | report card |
-|---|---|---|
-| [TensorForger/Steppe-Wan2.1](https://huggingface.co/TensorForger/Steppe-Wan2.1) | generative 2x latent upscaler (space and time) for Wan 2.1 VAE latents | [models/steppe-wan2.1](models/steppe-wan2.1/README.md) |
+| model | task | verdict on the benchmark video | report card |
+|---|---|---|---|
+| [TensorForger/Steppe-Wan2.1](https://huggingface.co/TensorForger/Steppe-Wan2.1) | generative 2x latent upscaler (space and time) for Wan 2.1 VAE latents | **not recommended**: adds texture, but ruins the small faces, flickers ~2x, is less faithful than Lanczos (36.1 vs 44.3 dB) and costs 14 CPU-s per 1280x960 frame; frame interpolation ≈ ffmpeg `minterpolate` | [models/steppe-wan2.1](models/steppe-wan2.1/README.md) |
 
 ## Protocol
 

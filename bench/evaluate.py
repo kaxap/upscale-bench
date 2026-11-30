@@ -231,7 +231,7 @@ def aggregate(results_dirs: dict[str, Path]) -> None:
             for (row_group, method), per_clip in rows.items():
                 if row_group not in (group, "baselines"):
                     continue
-                keys = sorted({k for r in per_clip.values() for k, v in r.items() if isinstance(v, (int, float)) and not k.startswith("_")})
+                keys = sorted({k for r in per_clip.values() for k, v in r.items() if isinstance(v, (int, float)) and not isinstance(v, bool) and not k.startswith("_")})
                 mean = {k: float(np.mean([r[k] for r in per_clip.values() if r.get(k) is not None])) for k in keys
                         if any(r.get(k) is not None for r in per_clip.values())}
                 table.append({"group": row_group, "method": method, "clips": sorted(per_clip),

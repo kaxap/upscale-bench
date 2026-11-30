@@ -1,0 +1,4 @@
+group,method,clips,bp_delta_e00,bp_psnr_y,bp_ssim_y,clipiqa,decode_peak_rss_gb,decode_seconds,encode_peak_rss_gb,encode_seconds,frames,height,hff,input_hff,musiq,niqe,seconds_per_output_frame,seconds_total,upscale_peak_rss_gb,upscale_seconds,width
+baselines,lanczos+blend,closeup,0.10617,58.281,0.99945,0.22019,,,,,97,960,0.023531,0.16489,33.919,7.8918,0.007272,0.70538,,,1280
+baselines,lanczos+minterpolate,closeup,0.39914,55.912,0.99876,0.20011,,,,,97,960,0.047254,0.16489,33.88,7.4993,0.34028,33.007,,,1280
+steppe-wan2.1,steppe-200M-1step,closeup,0.96812,40.781,0.98548,0.20965,5.736,894.6,3.675,55.199,97,960,0.18814,0.16489,40.283,7.0123,12.219,1185.2,6.384,235.41,1280

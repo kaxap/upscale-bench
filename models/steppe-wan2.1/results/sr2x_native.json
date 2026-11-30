@@ -231,7 +231,6 @@
       "niqe": 7.181014187568113,
       "seconds_per_output_frame": 13.974166666666667,
       "seconds_total": 684.735,
-      "timing_contended": 0.25,
       "upscale_peak_rss_gb": 3.794333333333333,
       "upscale_seconds": 122.484,
       "warp_error": 1.375234177801758,
@@ -360,7 +359,6 @@
       "niqe": 7.192542765355296,
       "seconds_per_output_frame": 11.682599999999999,
       "seconds_total": 572.4486666666667,
-      "timing_contended": 0.25,
       "upscale_peak_rss_gb": 2.8049999999999997,
       "upscale_seconds": 14.954666666666668,
       "warp_error": 1.5317107778973877,
@@ -489,7 +487,6 @@
       "niqe": 7.812101441431099,
       "seconds_per_output_frame": 3.3930000000000002,
       "seconds_total": 166.25666666666666,
-      "timing_contended": 0.25,
       "warp_error": 1.0419290244268873,
       "width": 1280.0
     },

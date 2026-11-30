@@ -135,7 +135,9 @@ def faces_figure(group: str, experiment: str, methods: list[str], frame_index: i
     canvas = Image.new("RGB", (label_w + len(clips) * (tile[0] + pad), head_h + top_h + len(rows) * (tile[1] + pad)), SURFACE)
     draw = ImageDraw.Draw(canvas)
     draw.text((pad, 8), f"Faces · {experiment} · frame {frame_index}", fill=TEXT, font=font(20, bold=True))
-    draw.text((pad, 36), f"64x48 px box of the 640x480 frame around the soloist's face (~15-20 px tall in the source), nearest-neighbour zoom of the {meta['target_size'][0]}x{meta['target_size'][1]} output.", fill=TEXT_2, font=font(14))
+    (iw, ih), (tw, th), s = meta["input_size"], meta["target_size"], meta["input_size"][0] / 640
+    draw.text((pad, 36), f"64x48 px box of the 640x480 frame around the soloist's face (~{10 * s:.0f}-{20 * s:.0f} px tall in the "
+              f"{iw}x{ih} input), nearest-neighbour zoom of the {tw}x{th} output.", fill=TEXT_2, font=font(14))
     for col, clip in enumerate(clips):
         draw.text((label_w + col * (tile[0] + pad), head_h), clip, fill=TEXT, font=font(15, bold=True))
     for row, method in enumerate(rows):
@@ -242,21 +244,31 @@ def table(group: str, experiment: str) -> dict[str, dict]:
 
 def chart_tradeoff(group: str, out: Path) -> None:
     rows = table(group, "sr2x_ref")
-    methods = [m for m in rows if m in NAMES and "@" not in m and m not in ("repeat", "blend", "minterpolate")]
+    # complete rows only: the seed / window ablations cover two clips, so their means are not comparable
+    methods = [m for m in rows if m in NAMES and "@" not in m and rows[m]["complete"]
+               and m not in ("repeat", "blend", "minterpolate")]
     if not methods:
         return
     fig, ax = plt.subplots(figsize=(8.6, 5.2), dpi=150)
     fig.patch.set_facecolor(SURFACE)
     style(ax)
+    variants = [m for m in methods if m.startswith("steppe-200M-1step_")]  # hff / guidance sweep: one unlabelled cloud
     families = ["Classical resampling", "Wan VAE only (no upscaler)", "Steppe"]
     for index, label in enumerate(families):
-        xs = [rows[m]["mean"]["lpips"] for m in methods if family(m) == index]
-        ys = [rows[m]["mean"]["psnr_y"] for m in methods if family(m) == index]
-        ax.scatter(xs, ys, s=64, color=SERIES[index], edgecolors=SURFACE, linewidths=2, label=label, zorder=3)
+        main = [m for m in methods if family(m) == index and m not in variants]
+        ax.scatter([rows[m]["mean"]["lpips"] for m in main], [rows[m]["mean"]["psnr_y"] for m in main], s=64,
+                   color=SERIES[index], edgecolors=SURFACE, linewidths=2, label=label, zorder=3)
+    if variants:
+        ax.scatter([rows[m]["mean"]["lpips"] for m in variants], [rows[m]["mean"]["psnr_y"] for m in variants], s=40,
+                   facecolors=SURFACE, edgecolors=SERIES[2], linewidths=1.5, label="Steppe 200M 1-step, hff / guidance sweep", zorder=2)
+    offsets = {"steppe-200M-1step": (8, -12), "steppe-200M-base": (-6, 8)}
     for m in methods:
+        if m in variants:
+            continue
         mean = rows[m]["mean"]
-        ax.annotate(name(m).replace(" (default)", "*"), (mean["lpips"], mean["psnr_y"]), xytext=(6, 4),
-                    textcoords="offset points", fontsize=7.5, color=TEXT)
+        dx, dy = offsets.get(m, (6, 4))
+        ax.annotate(name(m), (mean["lpips"], mean["psnr_y"]), xytext=(dx, dy), textcoords="offset points",
+                    fontsize=7.5, color=TEXT, ha="right" if dx < 0 else "left")
     ax.set_xlabel("LPIPS vs original frames  (lower is better →  left)", color=TEXT, fontsize=10)
     ax.set_ylabel("PSNR-Y, dB  (higher is better)", color=TEXT, fontsize=10)
     ax.set_title("Fidelity on the soft source: 320x240 → 640x480, mean of 4 clips", color=TEXT, fontsize=12, loc="left")
