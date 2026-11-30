@@ -94,6 +94,13 @@ All three take 2x space, 2x time or both. For time, T latent frames become 1 + 2
 Temporal stability per clip (warp error; the input's own level is the last row):
 
 <!-- table experiment=sr2x_native methods=lanczos,wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step per_clip=warp_error rows=+input -->
+| method | wide | spin | pan | closeup | mean |
+|---|---:|---:|---:|---:|---:|
+| Lanczos | **0.33** | **0.75** | **1.03** | **0.80** | **0.73** |
+| Wan VAE round-trip + Lanczos | 0.70 | 1.05 | 1.38 | 1.03 | 1.04 |
+| Steppe 20M 1-step (lite) | 0.81 | 1.58 | 2.26 | 1.48 | 1.53 |
+| Steppe 200M 1-step (default) | 0.78 | 1.39 | 2.02 | 1.32 | 1.38 |
+| *Input frames (640x480)* | 0.32 | 0.72 | 0.99 | 0.77 | 0.70 |
 <!-- /table -->
 
 ![Faces of the soloist, frame 24 of each clip](results/figures/faces_sr2x_native.jpg)
@@ -166,6 +173,17 @@ What happens on the real video:
 | *Ground truth (original frames)* | – | – | – | – | – | 0.70 | – |
 <!-- /table -->
 
+Seed and temporal window (run on `spin` and `closeup` only, so the default row here is the mean of those two clips):
+
+<!-- table experiment=sr2x_ref methods=steppe-200M-1step,steppe-200M-1step_seed1,steppe-200M-1step_win4 metrics=psnr_y,lpips,dists,delta_e00,hff,warp_error clips=spin,closeup rows=+reference -->
+| method | PSNR-Y dB ↑ | LPIPS ↓ | DISTS ↓ | ΔE00 ↓ | hff | warp error ↓ |
+|---|---:|---:|---:|---:|---:|---:|
+| Steppe 200M 1-step (default) | – | – | – | – | – | – |
+| 200M 1-step, seed 1 | – | – | – | – | – | – |
+| 200M 1-step, temporal window 4 | – | – | – | – | – | – |
+| *Ground truth (original frames)* | – | – | – | – | – | 0.74 |
+<!-- /table -->
+
 <!-- sweep-notes -->
 
 ## 6. Frame interpolation: 12.5 fps → 25 fps
@@ -189,6 +207,45 @@ What happens on the real video:
 <!-- demo-notes -->
 
 ## 8. Speed, memory, reproducibility
+
+Native 2x (640x480 → 1280x960, 49 frames per clip, mean per clip):
+
+<!-- table experiment=sr2x_native methods=lanczos,wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame,decode_peak_rss_gb -->
+| method | encode s | upscale s | decode s | CPU s / frame | decode peak RAM GB |
+|---|---:|---:|---:|---:|---:|
+| Lanczos | – | – | – | 0.02 | – |
+| Wan VAE round-trip + Lanczos | 60 | – | 106 | 3.39 | 5.0 |
+| Steppe 20M 1-step (lite) | 60 | 15 | 498 | 11.68 | 6.1 |
+| Steppe 200M 1-step (default) | 60 | 122 | 502 | 13.97 | 6.3 |
+<!-- /table -->
+
+Reference experiments (outputs at 640x480):
+
+<!-- table experiment=sr2x_ref methods=wanvae-roundtrip,steppe-20M-1step,steppe-200M-1step,steppe-200M-base metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame,decode_peak_rss_gb -->
+| method | encode s | upscale s | decode s | CPU s / frame | decode peak RAM GB |
+|---|---:|---:|---:|---:|---:|
+| Wan VAE round-trip + Lanczos | – | – | – | – | – |
+| Steppe 20M 1-step (lite) | – | – | – | – | – |
+| Steppe 200M 1-step (default) | – | – | – | – | – |
+| Steppe 200M base, 20 steps | – | – | – | – | – |
+<!-- /table -->
+
+<!-- table experiment=vfi2x_ref methods=minterpolate,steppe-20M-1step,steppe-200M-1step metrics=encode_seconds,upscale_seconds,decode_seconds,seconds_per_output_frame,decode_peak_rss_gb -->
+| method | encode s | upscale s | decode s | CPU s / frame | decode peak RAM GB |
+|---|---:|---:|---:|---:|---:|
+| ffmpeg minterpolate (MCI) | – | – | – | – | – |
+| Steppe 20M 1-step (lite) | – | – | – | – | – |
+| Steppe 200M 1-step (default) | – | – | – | – | – |
+<!-- /table -->
+
+VAE precision: bfloat16 (used everywhere) vs float32 Wan VAE, `sr2x_ref` / `closeup`, Steppe 200M 1-step:
+
+<!-- table experiment=sr2x_ref methods=steppe-200M-1step,steppe-200M-1step@fp32vae metrics=psnr_y,ssim_y,lpips,dists,delta_e00,hff,warp_error clips=closeup -->
+| method | PSNR-Y dB ↑ | SSIM-Y ↑ | LPIPS ↓ | DISTS ↓ | ΔE00 ↓ | hff | warp error ↓ |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Steppe 200M 1-step (default) | – | – | – | – | – | – | – |
+| 200M 1-step, fp32 VAE | – | – | – | – | – | – | – |
+<!-- /table -->
 
 <!-- speed-notes -->
 

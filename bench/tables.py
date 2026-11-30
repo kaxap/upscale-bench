@@ -10,6 +10,7 @@ A table is declared in the markdown with a marker pair; everything between the m
               row (their own warp error and hff)
     metrics   metric keys (see METRICS); the best real method per column is bold
     per_clip  instead of the mean over clips, one column per clip for that single metric
+    clips     average over these clips only (for ablations run on a subset); default: all clips of the experiment
 
     uv run python tables.py ../models/steppe-wan2.1/README.md
 """
@@ -53,10 +54,20 @@ CONTEXT_ROWS = {
 NOT_RANKED = {"wanvae-floor"}  # sees the ground truth; an upper bound, not a competitor
 
 
-def render(group: str, experiment: str, methods: list[str], metrics: list[str], per_clip: str | None) -> str:
+def render(group: str, experiment: str, methods: list[str], metrics: list[str], per_clip: str | None,
+           subset: list[str] | None = None) -> str:
     path = ROOT / "models" / group / "results" / f"{experiment}.json"
     rows = {row["method"]: row for row in json.loads(path.read_text())} if path.exists() else {}
-    clips = load_spec()["experiments"][experiment].get("clips", list(load_spec()["clips"]))
+    clips = subset or load_spec()["experiments"][experiment].get("clips", list(load_spec()["clips"]))
+
+    def mean_of(row: dict, key: str) -> float | None:
+        """Mean over `clips`; None unless every clip has the value (timings of CPU-contended runs are absent)."""
+        if subset is None:
+            return row["mean"].get(key) if row["complete"] else None
+        values = [row["per_clip"].get(clip, {}).get(key) for clip in clips]
+        if any(v is None for v in values):
+            return None
+        return sum(values) / len(values)
     if per_clip:
         header, fmt, direction = METRICS[per_clip]
         columns = [(clip, clip) for clip in clips] + [("mean", "mean")]
@@ -72,16 +83,15 @@ def render(group: str, experiment: str, methods: list[str], metrics: list[str], 
             key = mapping.get(per_clip or column)
             if key is None:
                 return None
-            if per_clip:
-                values = {c: r.get(key) for c, r in source["per_clip"].items()}
-                return values.get(column) if column != "mean" else source["mean"].get(key)
-            return source["mean"].get(key)
+            if per_clip and column != "mean":
+                return source["per_clip"].get(column, {}).get(key)
+            return mean_of(source, key)
         row = rows.get(method)
         if row is None:
             return None
         if per_clip:
-            return row["per_clip"].get(column, {}).get(per_clip) if column != "mean" else (row["mean"].get(per_clip) if row["complete"] else None)
-        return row["mean"].get(column) if row["complete"] else None
+            return row["per_clip"].get(column, {}).get(per_clip) if column != "mean" else mean_of(row, per_clip)
+        return mean_of(row, column)
 
     best = {}
     for column, _ in columns:
@@ -116,7 +126,8 @@ def fill(markdown_path: Path) -> None:
         args = dict(part.split("=", 1) for part in match.group("args").split())
         methods = args["methods"].split(",") + [r for r in args.get("rows", "").split(",") if r]
         metrics = args.get("metrics", "").split(",") if args.get("metrics") else []
-        table = render(group, args["experiment"], methods, metrics, args.get("per_clip"))
+        subset = args["clips"].split(",") if "clips" in args else None
+        table = render(group, args["experiment"], methods, metrics, args.get("per_clip"), subset)
         return match.group(1) + table + "\n" + match.group(4)
 
     markdown_path.write_text(pattern.sub(replace, text))
