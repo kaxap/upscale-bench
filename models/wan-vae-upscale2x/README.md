@@ -17,9 +17,10 @@
 
 **The best result on this video among the latent-space methods, and a better choice than Steppe, but only per
 frame.** Decoding every frame as an image, the 2x decoder adds real detail (hff 0.28) while staying closer to the
-input than Steppe does (back-projection 45.2 vs 40.9 dB). Against ground truth it is, apart from the bicubic-matched Swin2SR
-classical, the only model whose LPIPS beats Lanczos (0.035 vs 0.038; Steppe 0.044). Faces keep their identity, with a little grain on top. It flickers less than Steppe (warp error 1.15
-vs 1.37) and is 2.6x faster (0.34 vs 0.88 s per 1280x960 frame). **On Wan video latents it is broken**, as its
+input than Steppe does (back-projection 45.2 vs 40.9 dB). Against ground truth its LPIPS beats Lanczos (0.035 vs
+0.038; Steppe 0.044), which besides it only the bicubic-matched Swin2SR classical, the classic video models
+(BasicVSR, BasicVSR++, EDVR, VRT) and Stream-DiffVSR manage. Faces keep their identity, with a little grain on top.
+It flickers less than Steppe (warp error 1.15 vs 1.37) and is 2.6x faster (0.34 vs 0.88 s per 1280x960 frame). **On Wan video latents it is broken**, as its
 "imageonly" name warns: only the first latent frame decodes correctly. Every later frame comes out ~11 dB worse,
 with a grid pattern and a colour shift (ΔE00 9.3). So it cannot replace the decoder inside a Wan video generation yet;
 a video version is announced on the model card.

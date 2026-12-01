@@ -14,8 +14,8 @@
 
 ## Verdict
 
-**Not recommended for video.** It invents the most texture of any model in the bench (hff 0.37 vs 0.02 for
-Lanczos), but it does so independently in every frame. The result flickers more than any other frame-wise model (warp
+**Not recommended for video.** It invents the most texture of any generative model in the bench (hff 0.37 vs 0.02
+for Lanczos), but it does so independently in every frame. The result flickers more than any other frame-wise model (warp
 error 1.77 vs 0.70 for the input) and drifts in colour (ΔE00 1.45). The 10-20 px faces are destroyed: blocky,
 glitched patches replace eyes and mouths. Even the same noise seed on every frame cannot hold the hallucinated
 detail still. At 1.6 s per 1280x960 frame it is also one of the slower options.

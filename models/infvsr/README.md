@@ -16,17 +16,18 @@
 
 ## Verdict
 
-**The most "beautiful" and the least faithful output in the bench.** InfVSR scores the best no-reference quality of
-all methods (NIQE 4.6, MUSIQ 59.3 vs 32.7 for Lanczos). It turns the dancers' 10-20 px faces into natural,
+**Among the most "beautiful" outputs, and the least faithful in the bench.** InfVSR scores near the top of the
+no-reference metrics (NIQE 4.6, MUSIQ 59.3 vs 32.7 for Lanczos; only RealBasicVSR's oil-painting look scores
+higher). It turns the dancers' 10-20 px faces into natural,
 detailed faces, but not the same ones: in `closeup` the soloist's smile becomes a neutral expression. Its output
 agrees least with its own input of all models tested (back-projection 31.0 dB vs 57.3 for Lanczos). It shifts colour
-strongly (ΔE00 3.0, second only to FlashVSR+) and flickers the most (warp error 2.13 vs 0.70 for the input). Against ground truth it loses
+strongly (ΔE00 3.0, second only to FlashVSR+) and flickers the most on the real video (warp error 2.13 vs 0.70 for the input). Against ground truth it loses
 clearly (LPIPS 0.162 vs 0.038). Close to FlashVSR+ (same Wan2.1-1.3B backbone) in look and in faults, and ~2x
 slower on this card.
 
 | question | answer on this video |
 |---|---|
-| Sharper / nicer than Lanczos at 1280x960? | **Much**: hff 0.25 vs 0.02; best NIQE (4.6) and MUSIQ (59.3) in the bench |
+| Sharper / nicer than Lanczos at 1280x960? | **Much**: hff 0.25 vs 0.02; NIQE 4.6 and MUSIQ 59.3, second only to RealBasicVSR |
 | Faithful to the input? | **Least of all**: back-projection 31.0 dB vs 57.3 dB; colour shift ΔE00 3.0 |
 | Against ground truth (320x240 → 640x480)? | **Loses clearly**: PSNR-Y 29.9 vs 44.3 dB, LPIPS 0.162 vs 0.038 |
 | Faces | Natural and detailed, but re-drawn: expressions change |

@@ -1,0 +1,4 @@
+group,method,clips,clipiqa,delta_e00,dists,frames,height,hff,lpips,musiq,niqe,psnr_y,reference_hff,reference_warp_error,seconds_per_output_frame,seconds_total,ssim_y,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+atd,atd-4x-realwebphoto,closeup|pan|spin|wide,0.45086,1.4862,0.11176,49,480,0.26002,0.074954,58.492,5.8289,39.468,0.16459,0.6978,1.3471,66.008,0.98077,1.9112,2.055,65.183,1.0126,640
+baselines,bicubic,closeup|pan|spin|wide,0.25221,0.44187,0.054377,49,480,0.032059,0.0397,38.799,6.5848,43.521,0.16459,0.6978,0.00246,0.12054,0.99075,,,,0.68887,640
+baselines,lanczos,closeup|pan|spin|wide,0.26167,0.43861,0.048603,49,480,0.03521,0.038252,40.563,6.7493,44.251,0.16459,0.6978,0.0031071,0.15225,0.99183,,,,0.70543,640

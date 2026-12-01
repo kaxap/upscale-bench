@@ -18,7 +18,7 @@
 
 ## Verdict
 
-**The steadiest of the generative video models, and the slowest model in the bench.** Like SeedVR2,
+**The steadiest of the generative video models, and one of the slowest models in the bench.** Like SeedVR2,
 FlashVSR+ and InfVSR, Kandinsky redraws the dancers' 10-20 px faces into clean, plausible faces, and it invents
 details: in `closeup` the silver tiara becomes an orange floral crown. Unlike the others, its invented texture holds
 still: warp error 1.10 vs 0.70 for the input, where SeedVR2, SwiftVR, FlashVSR+ and InfVSR reach 1.70-2.13.

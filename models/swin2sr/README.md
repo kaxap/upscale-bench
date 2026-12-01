@@ -13,10 +13,11 @@
 
 ## Verdict
 
-**The most faithful learned upscaler in the bench, and the least visible improvement.** `classical-x2` is the only
-model whose 1280x960 output agrees *better* with its own input than Lanczos does (back-projection 63.8 vs 57.3 dB),
-and it wins every full-reference metric of the 320x240 → 640x480 test by a wide margin (48.3 dB, LPIPS 0.013 vs
-0.038). That test favours it, though: its training pairs were made with exactly the bicubic downscaling the test
+**The most faithful image upscaler in the bench, and the least visible improvement.** `classical-x2` is one of
+four models whose 1280x960 output agrees *better* with its own input than Lanczos does (back-projection 63.8 vs
+57.3 dB; the others are the video models BasicVSR++, EDVR and VRT, 64.0-65.2 dB). On the 320x240 → 640x480 test it
+has the best PSNR-Y in the bench (48.3 dB) and an LPIPS of 0.013 vs 0.038 for Lanczos, beaten only by those three
+video models (0.008-0.010). That test favours it, though: its training pairs were made with exactly the bicubic downscaling the test
 uses. On the real video it sharpens only a little (hff 0.04 vs 0.02) and reproduces the source's compression blocks.
 `realworld-x4` cleans the blocks and gives the steadiest output of the frame-wise models, but turns faces soft.
 `compressed-x4` over-smooths into wax and shifts colour (ΔE00 2.5). At ~2 s per 1280x960 frame it is also slow for
@@ -26,7 +27,7 @@ a 12M-parameter model, because the window attention runs at 640x480 in float32.
 |---|---|
 | Sharper than Lanczos at 1280x960? | Barely: hff 0.038 (classical-x2), 0.041 (realworld-x4) vs 0.024 |
 | Faithful to the input? | **Yes** (classical-x2): back-projection 63.8 dB vs 57.3 dB for Lanczos. realworld-x4 45.9 dB, compressed-x4 39.1 dB |
-| Against ground truth (320x240 → 640x480)? | **Best in the bench** (classical-x2): PSNR-Y 48.3 dB, LPIPS 0.013 (matched bicubic degradation, see above) |
+| Against ground truth (320x240 → 640x480)? | **Wins clearly** (classical-x2): the best PSNR-Y in the bench (48.3 dB); LPIPS 0.013, behind only BasicVSR++, VRT and EDVR (matched bicubic degradation, see above) |
 | Faces | classical-x2 keeps the input's blocks; realworld-x4 smooth but plausible; compressed-x4 waxy |
 | Temporal stability | warp error 0.76 / 0.67 / 0.63 vs 0.70 for the input: no added flicker |
 | Cost | ~1.9-2.0 s / 1280x960 frame, ~3.5 GB VRAM |

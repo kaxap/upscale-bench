@@ -20,21 +20,21 @@
 
 **A no-reference-metrics favourite, and one of the two least faithful models in the bench (with InfVSR).** On the real 640x480 video,
 FlashVSR+ rebuilds the dancers' faces into natural, detailed, believable faces, less "made-up" than SeedVR2's.
-It scores the best CLIP-IQA and the second-best NIQE and MUSIQ of all methods tested (MUSIQ 58.1 vs 32.7 for
-Lanczos; only InfVSR is higher). The price:
+It scores near the top of every no-reference metric (MUSIQ 58.1 vs 32.7 for Lanczos, CLIP-IQA 0.40; only
+RealBasicVSR and InfVSR score higher on NIQE and MUSIQ). The price:
 - the output agrees with its own input less than any model but InfVSR (back-projection 32.6 dB vs 57.3);
 - the colour drifts visibly (ΔE00 3.3, no colour correction by default);
 - generated texture crawls (warp error 2.06 vs 0.70 for the input; only InfVSR is higher).
 
 Given the 320x240 version, where faces are 5-10 px, it breaks down: distorted faces, a broken mouth in `closeup`,
-and the worst LPIPS against ground truth in the bench (0.21). Turbo is a little more faithful and steadier than Base
+and the second-worst LPIPS against ground truth in the bench (0.21; only STAR is worse). Turbo is a little more faithful and steadier than Base
 at 0.75 s per 1280x960 frame (Base 0.97 s), even without the fast attention kernels.
 
 | question | answer on this video |
 |---|---|
-| Sharper / nicer than Lanczos at 1280x960? | **Much**: hff 0.32 vs 0.02; NIQE 4.9, MUSIQ 58.1, best CLIP-IQA in the bench (0.40) |
+| Sharper / nicer than Lanczos at 1280x960? | **Much**: hff 0.32 vs 0.02; NIQE 4.9, MUSIQ 58.1, CLIP-IQA 0.40 (among the highest in the bench) |
 | Faithful to the input? | **No**: back-projection 32.6 dB (Base), 34.8 dB (Turbo) vs 57.3; colour shift ΔE00 3.0-3.3 |
-| Against ground truth (320x240 → 640x480)? | **Worst LPIPS in the bench**: 0.21 (Base) / 0.18 (Turbo) vs 0.038 |
+| Against ground truth (320x240 → 640x480)? | **Second-worst LPIPS in the bench** (after STAR): 0.21 (Base) / 0.18 (Turbo) vs 0.038 |
 | Faces | 640x480 input: natural, convincing, re-drawn. 320x240 input: distorted |
 | Temporal stability | Warp error 2.06 (Base), 1.89 (Turbo) vs 0.70 for the input |
 | Cost | 0.97 s (Base) / 0.75 s (Turbo) per 1280x960 frame with SDPA; 7.7-9.0 GB VRAM; ~22 GB CPU RAM |

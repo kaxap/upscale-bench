@@ -1,0 +1,5 @@
+group,method,clips,clipiqa,delta_e00,dists,frames,height,hff,lpips,musiq,niqe,psnr_y,reference_hff,reference_warp_error,seconds_per_output_frame,seconds_total,ssim_y,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.25221,0.44187,0.054377,49,480,0.032059,0.0397,38.799,6.5848,43.521,0.16459,0.6978,0.00246,0.12054,0.99075,,,,0.68887,640
+baselines,lanczos,closeup|pan|spin|wide,0.26167,0.43861,0.048603,49,480,0.03521,0.038252,40.563,6.7493,44.251,0.16459,0.6978,0.0031071,0.15225,0.99183,,,,0.70543,640
+sparkvsr,sparkvsr-ref-basicvsrpp-reds4,closeup|pan|spin|wide,0.34513,2.02,0.12874,49,480,0.31642,0.14176,57.598,5.0886,33.357,0.16459,0.6978,0.75208,36.851,0.92651,15.65,12.472,36.851,1.5366,640
+sparkvsr,sparkvsr,closeup|pan|spin|wide,0.33021,1.8366,0.11388,49,480,0.31802,0.1015,57.205,5.5791,34.613,0.16459,0.6978,0.72935,35.738,0.94923,15.678,12.463,35.738,1.3661,640

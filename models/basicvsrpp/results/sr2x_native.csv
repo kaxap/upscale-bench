@@ -1,0 +1,6 @@
+group,method,clips,bp_delta_e00,bp_psnr_y,bp_ssim_y,clipiqa,frames,height,hff,input_hff,input_warp_error,musiq,niqe,seconds_per_output_frame,seconds_total,upscale_peak_rss_gb,upscale_peak_vram_gb,upscale_seconds,warp_error,width
+baselines,bicubic,closeup|pan|spin|wide,0.11943,55.489,0.99928,0.20657,49,960,0.022214,0.16459,0.6978,31.734,7.7731,0.010346,0.50695,,,,0.70903,1280
+baselines,lanczos,closeup|pan|spin|wide,0.1133,57.29,0.99942,0.20756,49,960,0.02443,0.16459,0.6978,32.658,7.7633,0.012885,0.63134,,,,0.72577,1280
+basicvsrpp,basicvsrpp-reds4+deh264,closeup|pan|spin|wide,1.4661,42.368,0.98416,0.46714,49,960,0.27689,0.16459,0.6978,45.353,5.3324,1.3612,66.697,26.877,4.519,46.955,1.3803,1280
+basicvsrpp,basicvsrpp-reds4,closeup|pan|spin|wide,0.065411,64.346,0.99978,0.19856,49,960,0.065701,0.16459,0.6978,36.34,6.62,1.0776,52.803,26.8,4.492,49.466,0.78461,1280
+basicvsrpp,basicvsrpp-vimeo-bd,closeup|pan|spin|wide,0.12657,56.143,0.99935,0.20218,49,960,0.064067,0.16459,0.6978,39.007,6.4191,1.0119,49.586,27.649,4.497,46.528,0.81489,1280
